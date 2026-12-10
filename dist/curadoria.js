@@ -50,7 +50,7 @@ function statusDe(q){
   if (a.principal !== b.principal) return {st: 'revisar', motivo: 'divergência'};
   return {st: 'auto', principal: a.principal, secundario: a.secundario && a.secundario === b.secundario ? a.secundario : null};
 }
-const revDe = q => revs.get(q.key);
+const revDe = q => { const r = revs.get(q.key); if (!r) return r; const s = statusDe(q); return s.st === 'auto' ? {...r, ia_principal: s.principal, concordou_com_ia: !r.descartar && r.principal === s.principal} : {...r, ia_principal: null, concordou_com_ia: null}; };
 function finalDe(q){
   const r = revDe(q);
   if (r) return r.descartar ? null : {principal: r.principal, secundario: r.secundario || null, origem: 'você'};

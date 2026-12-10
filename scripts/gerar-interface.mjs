@@ -31,6 +31,9 @@ js=js.slice(0,saveStart)+`$('#qs-salvar').onclick = salvarQuestoes;\n\n`+js.slic
 const classStart=js.indexOf('async function rodarModelo('),classEnd=js.indexOf('/* ================= 4.',classStart);
 js=js.slice(0,classStart)+js.slice(classEnd);
 replace("await gravar(db.collection('revisoes').doc(q.key), corpo); revs.set(q.key, corpo);", "await salvarDecisao(q, corpo); revs.set(q.key, corpo);");
+// Revisões importadas podem não trazer os campos derivados do consenso. Recalcule-os
+// a partir das respostas e da decisão existente, sem modificar o registro salvo.
+replace("const revDe = q => revs.get(q.key);", "const revDe = q => { const r = revs.get(q.key); if (!r) return r; const s = statusDe(q); return s.st === 'auto' ? {...r, ia_principal: s.principal, concordou_com_ia: !r.descartar && r.principal === s.principal} : {...r, ia_principal: null, concordou_com_ia: null}; };");
 replace("!!ant.descartar !== corpo.descartar){", "!!ant.descartar !== corpo.descartar || ant.sincronizado === false){");
 js=js.replaceAll('questoes.filter(revDe).length', 'questoes.filter(q=>revDe(q) && revDe(q).sincronizado !== false).length');
 replace("let filtro = 'todas'", "let filtro = 'divergencias'");
