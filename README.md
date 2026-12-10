@@ -63,7 +63,63 @@ Os nomes dos modelos ficam em `config.py` (padrão) e em `config_local.json` (se
 A OpenAI anunciou que o GPT-5.6 Sol e o Terra saem do Codex em 23/12/2026: quando
 isso acontecer, troque o campo `modelo` e rode um piloto novo antes de usar o par.
 
-## Arquivos
+## Painel web (ChatGPT e computador)
+
+O novo painel tem visão geral, progresso por prova, ranking com filtros de banca,
+ano e área, auditoria por questão e exportação CSV. O artefato original do Claude
+continua preservado em `referencia/`, sem alterações.
+
+**Para processar no computador**, depois da instalação e configuração acima:
+
+```
+python servidor.py
+```
+
+Ele abre apenas em `127.0.0.1`, reúne os botões dos scripts e usa o Drive para
+computador configurado por cada pessoa. Extração pede o caminho completo do PDF.
+Antes da classificação, exige a quantidade indicada no caderno e verifica a
+sequência das questões. Se já houver classificações, exige confirmação explícita.
+No desempate, abre a página original; somente a pessoa registra suas decisões.
+O OCR continua pelo fluxo externo com `ocrmypdf`; não está embutido no painel.
+
+**Na versão hospedada**, o painel é de consulta. Para levar os resultados até ele:
+
+```
+python exportar_site.py --saida trabalho/painel-01.json
+```
+
+Abra esse JSON pelo botão **Importar resultados**. Os dados ficam na memória do
+navegador e precisam ser importados novamente ao recarregar a página. Não há envio
+do JSON ao servidor, sincronização automática, escrita no Drive ou execução do
+Codex pelo site hospedado. Cada exportação exige um nome novo para preservar a
+anterior. `--incluir-textos` inclui os enunciados; por padrão, eles são omitidos.
+Não coloque exportações, PDFs nem `config_local.json` no GitHub.
+
+Conectar o Drive no ChatGPT não conecta automaticamente o site. A integração
+hospedada por visitante depende da elegibilidade dos conectores da plataforma e
+ainda não foi implementada. A publicação inicial é privada; compartilhar o link
+não concede acesso automaticamente ao Leo.
+
+O ranking usa os pesos do `config_local.json`. Por padrão: principal 1,
+secundário 0,5, decaimento 0,85 por ano, dentro de cada banca. O recorte de banca e
+ano define o referencial de recência; filtros de área/busca mantêm o denominador
+desse recorte. É possível excluir provas parciais. Pendências não pontuam;
+conflitos entre revisores são sinalizados e a decisão mais recente é exibida,
+como no motor existente. Acerto do consenso e taxa de concordância são medidas
+diferentes. O cartão USP-SP 2027 referencia o relatório original, sem representar
+uma validação do par configurado por outro usuário.
+
+O piloto agora rejeita gabarito ou classificações incompletos, em vez de aprovar
+um par usando somente a parte disponível.
+
+Verificações com dados sintéticos, sem chamar modelos ou acessar o Drive:
+
+```
+python -m unittest discover -s tests -v
+node --test tests/core.test.mjs
+```
+
+## Arquivos do motor
 
 | Arquivo | Para quê |
 |---|---|
@@ -75,3 +131,4 @@ isso acontecer, troque o campo `modelo` e rode um piloto novo antes de usar o pa
 | `configurar.py` | configuração inicial do computador |
 | `temas.csv` | lista oficial de 181 temas (Medway Extensivo 2026) |
 | `AGENTS.md` / `CLAUDE.md` | roteiro que o Codex e o Claude Code seguem |
+
