@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curadoria de temas</title>
+<meta name="claude:search" content="Site para medir a incidência de temas em provas de residência médica. A pessoa envia o PDF da prova; o site lê o texto, separa as questões, pede a dois modelos do Claude que classifiquem cada questão por tema e leva a um desempate com botões. No fim mostra o acerto do consenso e um ranking de temas, com downloads.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,700;112,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, calm and exact, like a lab worksheet
+   IDEA a route card for each exam: five numbered stations from PDF to result, the answer-sheet grid at the desk
+   PICTURE the route of stations on top; in the desk, the exam's numbered grid coloured by state
+   COLOUR white ground, ink #101826, signal blue #2447e6 for choices, green agreement, amber divergence, red changed
+   TYPE Archivo expanded 800 for titles and numbers + Inter
+   LAYOUT laptop: route band, then the step's work area; desk = grid | question | decision; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1117);--ink:light-dark(#101826,#e8ebf1);--mute:light-dark(#5a6375,#9aa3b4);--line:light-dark(#e2e5eb,#262b35);--panel:light-dark(#f3f5f8,#161a22);--acc:light-dark(#2447e6,#8aa2ff);--accbg:light-dark(#e9edff,#1a2350);--ok:light-dark(#178a4c,#4cc485);--okbg:light-dark(#e2f4e9,#122d1d);--div:light-dark(#b36b00,#f0b23a);--divbg:light-dark(#fcf0da,#36270b);--chg:light-dark(#c4262d,#ff7a7f);--chgbg:light-dark(#fde5e6,#3a1416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Archivo,Inter,sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;padding:8px 16px;font-weight:500}
+button:hover{border-color:var(--mute)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+button.pri:hover{filter:brightness(1.08)}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;min-height:44px;padding:8px 12px}
+kbd{font:600 12px Inter,sans-serif;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--mute)}
+.hide{display:none!important}
+.mute{color:var(--mute)}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px max(4vw,16px);border-bottom:1px solid var(--line)}
+.marca{font:800 20px/1 Archivo,sans-serif;font-stretch:112%;letter-spacing:-.02em;background:none;border:0;padding:0;min-height:44px}
+.marca span{color:var(--acc)}
+.top .prova-nome{font-weight:600}
+.top .dir{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+#aviso{padding:10px max(4vw,16px);background:var(--divbg)}
+.rota{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:18px max(4vw,16px) 0;border-bottom:1px solid var(--line)}
+.est{position:relative;display:grid;gap:4px;justify-items:start;text-align:left;background:none;border:0;border-radius:0;padding:0 8px 16px 0;min-height:0}
+.est::before{content:"";position:absolute;left:44px;right:0;top:19px;height:3px;background:var(--line)}
+.est:last-child::before{display:none}
+.est .bola{position:relative;z-index:1;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 18px Archivo,sans-serif;font-stretch:112%;background:var(--panel);color:var(--mute);border:2px solid var(--line)}
+.est b{font-size:15px}.est small{font-size:13px;color:var(--mute);line-height:1.3}
+.est.feito .bola{background:var(--ok);border-color:var(--ok);color:#fff}
+.est.feito::before{background:var(--ok)}
+.est.agora .bola{background:var(--acc);border-color:var(--acc);color:#fff}
+.est:disabled{opacity:1;cursor:default}
+.est:disabled b{color:var(--mute)}
+@media(max-width:700px){.est small{display:none}.est b{font-size:13px}.est .bola{width:34px;height:34px;font-size:15px}.est::before{left:38px;top:16px}}
+</style>
+<header class="top">
+  <button class="marca" id="ir-inicio">Curadoria <span>de temas</span></button>
+  <span class="prova-nome" id="top-prova"></span>
+  <div class="dir"><span class="mute" id="top-info"></span></div>
+</header>
+<div id="aviso" class="hide" role="status"></div>
+<nav class="rota hide" id="rota" aria-label="Etapas da prova"></nav>
+
+<!-- ============ INÍCIO ============ -->
+<style>
+.inicio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.inicio h1{font-size:clamp(34px,5vw,52px);text-wrap:balance;margin-bottom:14px}
+.inicio p{max-width:56ch}
+.drop{display:grid;place-items:center;text-align:center;gap:8px;border:2px dashed var(--acc);border-radius:16px;background:var(--accbg);padding:36px 20px;cursor:pointer;min-height:210px}
+.drop.sobre{background:var(--acc);color:#fff}
+.drop b{font-size:20px}
+.passos{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:10px}
+.passos li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:start}
+.passos i{font:800 15px Archivo,sans-serif;font-stretch:112%;font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--panel)}
+.lista h2{font-size:24px;margin-bottom:12px}
+.pv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.pv b{font-size:17px}
+.pv .mini{display:flex;gap:4px;flex-wrap:wrap;font-size:13px}
+.pv .mini span{border-radius:999px;padding:1px 9px;background:var(--panel);color:var(--mute);white-space:nowrap}
+.pv .mini span.ok{background:var(--okbg);color:var(--ok)}
+.pv .mini span.ag{background:var(--accbg);color:var(--acc)}
+@media(max-width:800px){.inicio{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band v" id="v-inicio">
+  <div class="inicio">
+    <div>
+      <h1>Do PDF da prova ao ranking de temas</h1>
+      <p class="mute">Envie a prova e o site faz o resto: lê o texto, separa as questões, pede ao Opus e ao Sonnet que classifiquem cada uma por tema, sem um ver o outro, e você só entra no desempate.</p>
+      <label class="drop" id="drop" for="pdf">
+        <b>Nova prova: solte o PDF aqui</b>
+        <span>ou clique para escolher · nome ideal BANCA_ANO.pdf</span>
+      </label>
+      <input type="file" id="pdf" accept="application/pdf,.pdf" class="hide">
+      <ol class="passos">
+        <li><i>1</i><span><b>Texto.</b> O site lê o PDF. Páginas escaneadas passam por OCR com o Claude.</span></li>
+        <li><i>2</i><span><b>Questões.</b> Confira se vieram todas, por exemplo 100 de 100.</span></li>
+        <li><i>3</i><span><b>Classificação.</b> Opus e Sonnet rodam sozinhos, no seu plano do Claude.</span></li>
+        <li><i>4</i><span><b>Desempate.</b> Você confirma ou corrige com botões.</span></li>
+        <li><i>5</i><span><b>Resultado.</b> Acerto do consenso, ranking de temas e downloads.</span></li>
+      </ol>
+    </div>
+    <div class="lista">
+      <h2>Provas</h2>
+      <div id="provas-lista"><p class="mute">Conectando…</p></div>
+      <details style="margin-top:20px"><summary class="mute" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Importar prova já classificada pelo Codex (.jsonl)</summary>
+        <p class="mute">Escolha <b>questoes.jsonl</b> e <b>classificacoes.jsonl</b> da pasta curadoria/dados.</p>
+        <input type="file" id="arq" multiple accept=".jsonl,.json,.txt">
+        <div id="imp-lista" style="margin-top:10px"></div>
+        <button id="imp-ok" class="pri hide" style="margin-top:10px">Importar marcadas</button>
+        <p id="imp-estado" class="mute"></p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 1 TEXTO ============ -->
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:clamp(20px,3vw,40px);align-items:start}
+.v h2{font-size:clamp(28px,4vw,40px);margin-bottom:10px;text-wrap:balance}
+.campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.campos label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.campos input{width:100%;color:var(--ink)}
+.caixa{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--panel);display:grid;gap:12px}
+.medida{font:800 clamp(40px,7vw,64px)/1 Archivo,sans-serif;font-stretch:112%;font-variant-numeric:tabular-nums}
+.barra{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.barra i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+textarea#texto{width:100%;min-height:52svh;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+.ql{max-height:56svh;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.ql div{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.ql div b{font-variant-numeric:tabular-nums;text-align:right}
+.ql div.falta{background:var(--chgbg)}
+.alerta{border-left:4px solid var(--div);background:var(--divbg);padding:10px 14px;border-radius:8px}
+.certo{border-left:4px solid var(--ok);background:var(--okbg);padding:10px 14px;border-radius:8px}
+.linha{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:800px){.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band v hide" id="v-texto">
+  <div class="grid2">
+    <div>
+      <h2 id="tx-tit">Lendo o PDF…</h2>
+      <p class="mute" id="tx-sub">O texto aparece abaixo. Se algo veio torto, corrija direto na caixa antes de separar as questões.</p>
+      <textarea id="texto" spellcheck="false" aria-label="Texto da prova"></textarea>
+    </div>
+    <div class="caixa">
+      <div class="campos">
+        <label>Banca<input id="f-banca" placeholder="USP-SP"></label>
+        <label>Ano<input id="f-ano" inputmode="numeric" placeholder="2027"></label>
+      </div>
+      <div><div class="medida" id="tx-pags">—</div><span class="mute">páginas lidas</span></div>
+      <div class="barra"><i id="tx-barra"></i></div>
+      <div id="tx-ocr"></div>
+      <button class="pri" id="tx-separar" disabled>Separar as questões →</button>
+      <button id="tx-baixar">Baixar o texto (.txt)</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2 QUESTÕES ============ -->
+<section class="band v hide" id="v-quest">
+  <div class="grid2">
+    <div>
+      <h2 id="qs-tit">Questões encontradas</h2>
+      <p class="mute">Cada linha é o começo de uma questão. Se faltar alguma, volte ao texto e coloque a questão em uma linha própria, começando pelo número.</p>
+      <div class="ql" id="qs-lista"></div>
+    </div>
+    <div class="caixa">
+      <div><div class="medida" id="qs-n">—</div><span class="mute" id="qs-n-sub">questões</span></div>
+      <label class="mute" style="display:grid;gap:4px;font-size:14px">Quantas a prova deveria ter<input id="qs-esperado" inputmode="numeric" value="100"></label>
+      <div id="qs-check"></div>
+      <button class="pri" id="qs-salvar">Salvar e classificar →</button>
+      <button id="qs-voltar">← Corrigir o texto</button>
+      <p class="mute" id="qs-estado" style="margin:0"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3 CLASSIFICAÇÃO ============ -->
+<style>
+.modelos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}
+.mod{border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:10px}
+.mod h3{font-size:24px}
+.mod .medida{font-size:44px}
+.mod .st{font-size:14px;color:var(--mute);min-height:2.6em}
+.comp{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:14px;margin-top:8px}
+.comp div{border-top:3px solid var(--ink);padding-top:8px}
+.comp b{display:block;font:800 30px Archivo,sans-serif;font-stretch:112%;font-variant-numeric:tabular-nums}
+.comp small{color:var(--mute);font-size:14px}
+@media(max-width:640px){.modelos{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band v hide" id="v-class">
+  <h2 id="cl-tit">Classificação automática</h2>
+  <p class="mute" style="max-width:66ch">Os dois modelos recebem a mesma lista de temas e as mesmas regras, em lotes de 20 questões, e um não vê a resposta do outro. Leva alguns minutos e usa o limite do seu plano do Claude. Deixe esta aba aberta; se parar no meio, é só clicar em continuar.</p>
+  <div class="modelos">
+    <div class="mod"><h3>Opus</h3><div><span class="medida" id="cl-a-n">0</span> <span class="mute" id="cl-a-tot"></span></div><div class="barra"><i id="cl-a-barra"></i></div><div class="st" id="cl-a-st">Aguardando.</div></div>
+    <div class="mod"><h3>Sonnet</h3><div><span class="medida" id="cl-b-n">0</span> <span class="mute" id="cl-b-tot"></span></div><div class="barra"><i id="cl-b-barra"></i></div><div class="st" id="cl-b-st">Aguardando.</div></div>
+  </div>
+  <div class="linha"><button class="pri" id="cl-ir">Classificar</button><button id="cl-parar" class="hide">Parar</button><button id="cl-desempate" class="hide pri">Ir para o desempate →</button></div>
+  <div class="comp" id="cl-comp"></div>
+</section>
+
+<!-- ============ 4 DESEMPATE ============ -->
+<style>
+.mesa{display:grid;grid-template-columns:220px minmax(0,1fr) minmax(320px,400px);align-items:start}
+.mapa{padding:18px 16px;border-right:1px solid var(--line);position:sticky;top:0;max-height:100svh;overflow:auto}
+.mapa h3{font:600 15px Inter,sans-serif;margin:0 0 10px;letter-spacing:0}
+.cells{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.cell{min-height:0;height:28px;padding:0;border-radius:5px;font:600 12px Inter,sans-serif;font-variant-numeric:tabular-nums;background:var(--panel);border:1px solid transparent;color:var(--mute)}
+.cell.auto{background:var(--okbg);color:var(--ok)}
+.cell.div{background:var(--divbg);color:var(--div)}
+.cell.feita{background:var(--ok);color:#fff}
+.cell.feita.mudou{background:var(--chg)}
+.cell.feita.desc{background:var(--mute);color:var(--bg)}
+.cell.cur{outline:2px solid var(--ink);outline-offset:1px}
+.cell.fora{opacity:.3}
+.leg{display:grid;gap:4px;margin:14px 0;font-size:13px;color:var(--mute)}
+.leg span{display:flex;align-items:center;gap:8px}.leg i{flex:none;width:14px;height:14px;border-radius:3px;display:inline-block}
+.seg{display:grid;gap:6px}.seg button{text-align:left;min-height:40px;font-size:14px}.seg button[aria-pressed=true]{border-color:var(--ink);font-weight:600}
+.q{padding:22px clamp(16px,3vw,36px) 40px;border-right:1px solid var(--line);min-height:60svh}
+.qhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:14px}
+.qhead .num{font-size:44px}
+.tag{font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.tag.auto{background:var(--okbg);color:var(--ok)}.tag.div{background:var(--divbg);color:var(--div)}.tag.img{background:var(--panel);color:var(--mute)}.tag.feita{background:var(--ok);color:#fff}
+.texto{white-space:pre-wrap;font-size:17px;line-height:1.6;max-width:70ch;overflow-wrap:anywhere}
+.dec{padding:20px 18px 40px;display:grid;gap:16px;position:sticky;top:0;max-height:100svh;overflow:auto}
+.sugs{display:grid;gap:8px}
+.sugs h3,.slot h3{font:600 14px Inter,sans-serif;color:var(--mute);letter-spacing:0}
+.sug{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;width:100%}
+.sug .who{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-weight:600}
+.sug .p{font-weight:600}.sug .s{font-size:14px;color:var(--mute)}
+.sug.on{border-color:var(--acc);background:var(--accbg)}
+.cod{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700;margin-right:6px}
+.slot{display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.val{min-height:44px;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:var(--bg);border:2px solid var(--acc);font-weight:600}
+.val.nada{border:2px dashed var(--line);color:var(--mute);font-weight:400}
+.val button{margin-left:auto;min-height:32px;padding:2px 10px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:4px 10px;font-size:14px;border-radius:999px;text-align:left}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.ac{position:relative}
+.ac input{width:100%}
+.menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgb(0 0 0 / .16);max-height:340px;overflow:auto}
+.menu div{padding:9px 12px;cursor:pointer;display:grid;gap:1px;border-bottom:1px solid var(--line)}
+.menu div:last-child{border-bottom:0}
+.menu div.act{background:var(--accbg)}
+.menu small{color:var(--mute);font-size:13px}
+.menu .novo{color:var(--acc);font-weight:600}
+.menu .cab{cursor:default;font-size:13px;color:var(--mute);background:var(--panel)}
+.novoform{display:grid;gap:8px;padding:12px;border:1px solid var(--acc);border-radius:12px;background:var(--bg)}
+.novoform input,.novoform select{width:100%}
+#salvar{flex:2 1 auto}
+#estado{font-size:14px;color:var(--mute);min-height:1.5em}
+.flash{color:var(--chg)!important;font-weight:600}
+@media(max-width:1000px){.mesa{grid-template-columns:minmax(0,1fr) minmax(300px,380px)}.mapa{grid-column:1/-1;position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:16px}.cells{grid-template-columns:repeat(auto-fill,minmax(34px,1fr))}}
+@media(max-width:700px){.mesa{grid-template-columns:minmax(0,1fr)}.mapa{grid-template-columns:minmax(0,1fr)}.seg{grid-template-columns:repeat(3,minmax(0,1fr))}.seg button{text-align:center}.dec{position:static;max-height:none}.q{border-right:0}}
+</style>
+<main class="mesa v hide" id="v-rev">
+  <aside class="mapa">
+    <div>
+      <h3>Questões da prova</h3>
+      <div class="cells" id="cells"></div>
+      <div class="leg">
+        <span><i style="background:var(--okbg);border:1px solid var(--ok)"></i>Os dois concordaram</span>
+        <span><i style="background:var(--divbg);border:1px solid var(--div)"></i>Divergência</span>
+        <span><i style="background:var(--ok)"></i>Revisada</span>
+        <span><i style="background:var(--chg)"></i>Você mudou o consenso</span>
+        <span><i style="background:var(--mute)"></i>Sem tema da lista</span>
+      </div>
+    </div>
+    <div class="seg" role="group" aria-label="Mostrar">
+      <button data-f="todas" aria-pressed="true">Todas (piloto)</button>
+      <button data-f="divergencias" aria-pressed="false">Só divergências</button>
+      <button data-f="pendentes" aria-pressed="false">Só não revisadas</button>
+    </div>
+  </aside>
+  <section class="q" aria-live="polite">
+    <div class="qhead"><span class="num" id="q-num"></span><span id="q-tags"></span></div>
+    <div class="texto" id="q-texto"></div>
+  </section>
+  <aside class="dec" id="dec">
+    <div class="sugs" id="sugs"></div>
+    <div class="slot">
+      <h3>Tema principal</h3>
+      <div class="val nada" id="val-p">Escolha uma sugestão ou busque abaixo</div>
+      <div class="chips" id="chips-p"></div>
+      <div class="ac"><input id="busca-p" autocomplete="off" placeholder="Outro tema: digite (ex.: pu → Puerpério)" aria-label="Buscar tema principal"><div class="menu hide" id="menu-p"></div></div>
+      <button id="nenhum">Nenhum tema da lista serve</button>
+    </div>
+    <div class="slot">
+      <h3>Tema secundário (opcional)</h3>
+      <div class="val nada" id="val-s">Sem secundário</div>
+      <div class="chips" id="chips-s"></div>
+      <div class="ac"><input id="busca-s" autocomplete="off" placeholder="Buscar segundo tema" aria-label="Buscar tema secundário"><div class="menu hide" id="menu-s"></div></div>
+    </div>
+    <div id="novo" class="novoform hide">
+      <b>Criar tema novo</b>
+      <input id="novo-nome" aria-label="Nome do tema">
+      <select id="novo-area" aria-label="Área"></select>
+      <div class="linha"><button id="novo-ok" class="pri">Criar e usar</button><button id="novo-x">Cancelar</button></div>
+    </div>
+    <div class="linha">
+      <button id="ant">← Anterior</button>
+      <button id="salvar" class="pri">Salvar e próxima <kbd style="color:inherit;border-color:currentColor">Enter</kbd></button>
+    </div>
+    <div id="estado"></div>
+    <small class="mute">Atalhos: <kbd>1</kbd> <span id="atalho-a">Opus</span> · <kbd>2</kbd> <span id="atalho-b">Sonnet</span> · <kbd>/</kbd> buscar · <kbd>←</kbd><kbd>→</kbd> navegar</small>
+  </aside>
+</main>
+
+<!-- ============ 5 RESULTADO ============ -->
+<style>
+.big{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start;margin:10px 0 32px}
+.pct{font:800 clamp(72px,12vw,128px)/.95 Archivo,sans-serif;font-stretch:112%;font-variant-numeric:tabular-nums}
+.trilho{position:relative;height:22px;background:var(--panel);border-radius:6px;margin-top:12px}
+.trilho i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--ok)}
+.trilho i.baixo{background:var(--div)}
+.trilho em{position:absolute;top:-6px;bottom:-6px;left:90%;width:2px;background:var(--ink)}
+.trilho span{position:absolute;top:28px;left:90%;transform:translateX(-50%);font-size:13px;color:var(--mute);white-space:nowrap}
+.veredito{font-weight:600;margin-top:30px}
+.sec{margin-top:34px}
+.sec h3{font-size:24px;margin-bottom:10px}
+.rank{display:grid;gap:6px}
+.rank div{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:15px}
+.rank .bar{height:14px;background:var(--panel);border-radius:4px;overflow:hidden}.rank .bar i{display:block;height:100%;background:var(--acc)}
+.rank b{text-align:right;font-variant-numeric:tabular-nums}
+.tabela{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td a{color:var(--acc);cursor:pointer;text-decoration:underline}
+.downs{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:760px){.big{grid-template-columns:minmax(0,1fr)}.rank div{grid-template-columns:minmax(0,1fr) 3em}.rank .bar{grid-column:1/-1;grid-row:2}}
+</style>
+<section class="band v hide" id="v-res">
+  <h2 id="res-tit">Resultado</h2>
+  <p class="mute" id="res-lead"></p>
+  <div class="big">
+    <div>
+      <div class="pct" id="res-pct">—</div>
+      <div>de acerto quando os dois modelos concordaram</div>
+      <div class="trilho"><i id="res-trilho"></i><em></em><span>meta 90%</span></div>
+      <div class="veredito" id="res-ver"></div>
+    </div>
+    <div class="comp" id="res-nums"></div>
+  </div>
+  <div class="sec"><h3>Temas desta prova</h3><p class="mute" style="margin-top:0">Pontos: tema principal vale 1, secundário vale 0,5. Conta a sua decisão; sem revisão, conta o consenso dos dois.</p><div class="rank" id="res-rank"></div></div>
+  <div class="sec"><h3>Por área</h3><div class="rank" id="res-areas"></div></div>
+  <div class="sec"><h3>Onde você mudou o consenso</h3><div class="tabela"><table><thead><tr><th>Questão</th><th>Os dois deram</th><th>Você escolheu</th></tr></thead><tbody id="res-mud"></tbody></table></div></div>
+  <div class="sec"><h3>Divergências: quem acertou</h3><div class="tabela"><table><thead><tr><th>Questão</th><th id="th-a">Opus</th><th id="th-b">Sonnet</th><th>Você escolheu</th></tr></thead><tbody id="res-div"></tbody></table></div></div>
+  <div class="sec"><h3>Baixar</h3><div class="downs">
+    <button id="dl-class">Classificação por questão (.csv)</button>
+    <button id="dl-inc">Incidência dos temas (.csv)</button>
+    <button id="dl-texto">Texto da prova (.txt)</button>
+    <button id="dl-rev">Revisões para o Codex (.txt)</button>
+    <button id="dl-temas" class="hide">temas.csv com temas novos</button>
+  </div></div>
+</section>
+
+<script>
+{
+const TEMAS_BASE = [["CIR-01","Cirurgia Geral","Abdome Agudo Inflamatório"],["CIR-02","Cirurgia Geral","Abdome Agudo Isquêmico"],["CIR-03","Cirurgia Geral","Abdome Agudo Obstrutivo"],["CIR-04","Cirurgia Geral","Abdome Agudo Perfurativo"],["CIR-05","Cirurgia Geral","Doença Arterial Periférica"],["CIR-06","Cirurgia Geral","Cirurgia Cardíaca"],["CIR-07","Cirurgia Geral","Tumores Cabeça e Pescoço"],["CIR-08","Cirurgia Geral","Outras Afecções Cirúrgicas de Cabeça e Pescoço"],["CIR-09","Cirurgia Geral","Cirurgia da Obesidade"],["CIR-10","Cirurgia Geral","Cólon e Reto na Cirurgia"],["CIR-11","Cirurgia Geral","Tumores do Aparelho Digestivo"],["CIR-12","Cirurgia Geral","Anestesia"],["CIR-13","Cirurgia Geral","Cuidados e Complicações Pós-Operatórias"],["CIR-14","Cirurgia Geral","Cuidados Pré-operatórios"],["CIR-15","Cirurgia Geral","Feridas, Enxertos e Retalhos"],["CIR-16","Cirurgia Geral","Técnica Operatória"],["CIR-17","Cirurgia Geral","Hérnias"],["CIR-18","Cirurgia Geral","Tumores de Partes Moles"],["CIR-19","Cirurgia Geral","Cirurgia Pediátrica"],["CIR-20","Cirurgia Geral","Cirurgia Torácica"],["CIR-21","Cirurgia Geral","Tumores Pulmonares e Do Mediastino"],["CIR-22","Cirurgia Geral","Aneurismas"],["CIR-23","Cirurgia Geral","Doenças Venosas"],["CIR-24","Cirurgia Geral","Estenose de Carótidas"],["CIR-25","Cirurgia Geral","Tumores Dermatológicos"],["CIR-26","Cirurgia Geral","Afecções Pancreáticas"],["CIR-27","Cirurgia Geral","Doença Inflamatória Intestinal"],["CIR-28","Cirurgia Geral","Hemorragia Digestiva"],["CIR-29","Cirurgia Geral","Síndrome Disfágica"],["CIR-30","Cirurgia Geral","Síndrome Dispéptica"],["CIR-31","Cirurgia Geral","Polipose Intestinal"],["CIR-32","Cirurgia Geral","Afecções Benignas das Vias Biliares"],["CIR-33","Cirurgia Geral","Oftalmologia"],["CIR-34","Cirurgia Geral","Fraturas Ósseas"],["CIR-35","Cirurgia Geral","Luxações / Lesões Ligamentares"],["CIR-36","Cirurgia Geral","Ortopedia Pediátrica"],["CIR-37","Cirurgia Geral","Tendinites / Tenossinovites / Fasceítes e Bursites"],["CIR-38","Cirurgia Geral","Tumores Ortopédicos"],["CIR-39","Cirurgia Geral","Abordagem Inicial (xABCDE)"],["CIR-40","Cirurgia Geral","Queimaduras"],["CIR-41","Cirurgia Geral","Trauma Abdominal"],["CIR-42","Cirurgia Geral","Trauma Cranioencefálico (TCE)"],["CIR-43","Cirurgia Geral","Trauma de Face e Pescoço"],["CIR-44","Cirurgia Geral","Trauma Torácico"],["CIR-45","Cirurgia Geral","Trauma da Coluna Vertebral (TRM)"],["CIR-46","Cirurgia Geral","Trauma de Membros e Extremidades"],["CIR-47","Cirurgia Geral","Afecções Urológicas Benignas"],["CIR-48","Cirurgia Geral","Tumores Urológicos"],["CM-01","Clínica Médica","Infecção do Trato Urinário"],["CM-02","Clínica Médica","Parasitoses"],["CM-03","Clínica Médica","Arritmias, Síncope e PCR"],["CM-04","Clínica Médica","Hipertensão Arterial Sistêmica"],["CM-05","Clínica Médica","Insuficiência Cardíaca"],["CM-06","Clínica Médica","Síndrome Coronariana e Diagnósticos Diferenciais"],["CM-07","Clínica Médica","Valvopatias e Cardiomiopatias"],["CM-08","Clínica Médica","Doenças Infectoparasitárias com Acometimento Dermatológico"],["CM-09","Clínica Médica","Farmacodermias e Dermatoses"],["CM-10","Clínica Médica","Diabetes"],["CM-11","Clínica Médica","Paratireoides, Suprarrenal e Outras Síndromes Endócrinas"],["CM-12","Clínica Médica","Síndrome Metabólica e Dislipidemia"],["CM-13","Clínica Médica","Tireoide"],["CM-14","Clínica Médica","Geriatria e Demências"],["CM-15","Clínica Médica","Cirrose, Insuficiência Hepática e Complicações"],["CM-16","Clínica Médica","Hepatites e Doenças do Metabolismo da Bilirrubina"],["CM-17","Clínica Médica","Afecções Benignas das Vias Biliares"],["CM-18","Clínica Médica","Endocardite e Infecção de Corrente Sanguínea"],["CM-19","Clínica Médica","HIV e AIDS no Adulto Não Gestante"],["CM-20","Clínica Médica","Infecções do Sistema Nervoso Central"],["CM-21","Clínica Médica","Pneumonias e Síndromes Gripais"],["CM-22","Clínica Médica","Síndromes Febris"],["CM-23","Clínica Médica","Tuberculose"],["CM-24","Clínica Médica","Infecções Fúngicas"],["CM-25","Clínica Médica","Distúrbios Hidroeletrolíticos e Acidobásicos"],["CM-26","Clínica Médica","Glomerulopatias e Tubulopatias"],["CM-27","Clínica Médica","Insuficiência Renal"],["CM-28","Clínica Médica","AVC"],["CM-29","Clínica Médica","Cefaleias"],["CM-30","Clínica Médica","Síndromes Neurológicas e Fraqueza Muscular"],["CM-31","Clínica Médica","Tumores do SNC"],["CM-32","Clínica Médica","Anemias e Hemoglobinopatias"],["CM-33","Clínica Médica","Distúrbios da Hemostasia, Desordens Trombóticas e Transfusão de Hemocomponentes"],["CM-34","Clínica Médica","Onco-Hematologia"],["CM-35","Clínica Médica","Vertigens"],["CM-36","Clínica Médica","Distúrbios Obstrutivos"],["CM-37","Clínica Médica","Embolia Pulmonar e Hipertensão Pulmonar"],["CM-38","Clínica Médica","Doenças Pulmonares Intersticiais"],["CM-39","Clínica Médica","Abuso de Álcool, Tabaco e Outras Substâncias"],["CM-40","Clínica Médica","Transtornos Mentais"],["CM-41","Clínica Médica","Artrites e Diagnósticos Diferenciais"],["CM-42","Clínica Médica","Colagenoses e Miopatias"],["CM-43","Clínica Médica","Vasculites"],["CM-44","Clínica Médica","Pneumointensivismo"],["CM-45","Clínica Médica","Sepse, Choque Séptico e Outros tipos de Choque"],["CM-46","Clínica Médica","Intoxicações Exógenas e Acidentes por Animais Peçonhentos"],["CM-47","Clínica Médica","Tumores Urológicos"],["GO-01","Ginecologia e Obstetrícia","Rastreamento do Câncer de Colo Uterino"],["GO-02","Ginecologia e Obstetrícia","Pré-Natal"],["GO-03","Ginecologia e Obstetrícia","Tumores do colo uterino"],["GO-04","Ginecologia e Obstetrícia","Doenças do Corpo Uterino e Endométrio"],["GO-05","Ginecologia e Obstetrícia","Diabetes mellitus na Gravidez"],["GO-06","Ginecologia e Obstetrícia","Síndromes Hipertensivas da Gestação"],["GO-07","Ginecologia e Obstetrícia","Hepatites virais, HIV/AIDS e outras infecções na gestação"],["GO-08","Ginecologia e Obstetrícia","Outras doenças na gestação"],["GO-09","Ginecologia e Obstetrícia","Amenorreias e Síndrome dos Ovários Policísticos"],["GO-10","Ginecologia e Obstetrícia","Ciclo Menstrual"],["GO-11","Ginecologia e Obstetrícia","Climatério"],["GO-12","Ginecologia e Obstetrícia","Contracepção"],["GO-13","Ginecologia e Obstetrícia","Anatomia Pélvica"],["GO-14","Ginecologia e Obstetrícia","Dor pélvica crônica"],["GO-15","Ginecologia e Obstetrícia","Doença Inflamatória Pélvica e Violência Sexual"],["GO-16","Ginecologia e Obstetrícia","Vulvovaginites"],["GO-17","Ginecologia e Obstetrícia","Infertilidade Conjugal"],["GO-18","Ginecologia e Obstetrícia","Doenças Benignas da Mama"],["GO-19","Ginecologia e Obstetrícia","Tumores Malignos da Mama"],["GO-20","Ginecologia e Obstetrícia","Medicina Fetal"],["GO-21","Ginecologia e Obstetrícia","Tumores dos Ovários"],["GO-22","Ginecologia e Obstetrícia","Assistência ao Parto"],["GO-23","Ginecologia e Obstetrícia","Estática fetal, pelve e mecanismo de parto"],["GO-24","Ginecologia e Obstetrícia","Rotura Prematura de Membranas Ovulares e Infecção Ovular"],["GO-25","Ginecologia e Obstetrícia","Trabalho de parto prematuro"],["GO-26","Ginecologia e Obstetrícia","Puerpério"],["GO-27","Ginecologia e Obstetrícia","Sangramento da Primeira Metade da Gestação"],["GO-28","Ginecologia e Obstetrícia","Sangramento da Segunda Metade da Gestação"],["GO-29","Ginecologia e Obstetrícia","PALM-COEIN"],["GO-30","Ginecologia e Obstetrícia","Conceitos em sexualidade"],["GO-31","Ginecologia e Obstetrícia","Disfunções Sexuais"],["GO-32","Ginecologia e Obstetrícia","Sofrimento Fetal"],["GO-33","Ginecologia e Obstetrícia","Úlceras genitais"],["GO-34","Ginecologia e Obstetrícia","Incontinência urinária e Prolapsos de Órgãos Pélvicos"],["GO-35","Ginecologia e Obstetrícia","Fístulas"],["GO-36","Ginecologia e Obstetrícia","Patologias da Vulva e Vagina"],["GO-37","Ginecologia e Obstetrícia","Morte materna"],["PED-01","Pediatria","Desordens do Sistema Imune"],["PED-02","Pediatria","Arritmias, Síncope e PCR"],["PED-03","Pediatria","Cardiopatias Congênitas"],["PED-04","Pediatria","Diabetes"],["PED-05","Pediatria","Constipação Intestinal"],["PED-06","Pediatria","Parasitoses"],["PED-07","Pediatria","Síndromes Diarreicas e Disabsortivas"],["PED-08","Pediatria","Desordens Genéticas e Erros Inatos do Metabolismo"],["PED-09","Pediatria","Doenças Exantemáticas"],["PED-10","Pediatria","Imunizações"],["PED-11","Pediatria","Infecção do Trato Urinário (ITU)"],["PED-12","Pediatria","Pneumonias e Síndromes Gripais"],["PED-13","Pediatria","Síndromes Febris"],["PED-14","Pediatria","Glomerulopatias e Tubulopatias"],["PED-15","Pediatria","Alojamento Conjunto e Testes de Triagem Neonatal"],["PED-16","Pediatria","Período Neonatal: Doenças do Metabolismo"],["PED-17","Pediatria","Período Neonatal: Doenças Hematológicas"],["PED-18","Pediatria","Período Neonatal: Doenças Infecciosas"],["PED-19","Pediatria","Período Neonatal: Doenças Respiratórias"],["PED-20","Pediatria","Período Neonatal: Doenças Neurológicas e Sensoriais"],["PED-21","Pediatria","Sala de Parto"],["PED-22","Pediatria","Epilepsia e Síndromes Convulsivas"],["PED-23","Pediatria","Distúrbios Carenciais"],["PED-24","Pediatria","Nutrição na Pediatria"],["PED-25","Pediatria","Anemias e Hemoglobinopatias"],["PED-26","Pediatria","Nariz, Ouvido e Laringe"],["PED-27","Pediatria","Distúrbios Obstrutivos"],["PED-28","Pediatria","Avaliação e Transtornos do Comportamento na Infância e Adolescência"],["PED-29","Pediatria","Crescimento e Desenvolvimento na Infância e Adolescência"],["PED-30","Pediatria","Vasculites"],["PED-31","Pediatria","Distúrbios Estaturais e Puberais"],["PED-32","Pediatria","Segurança e Violência na Infância"],["PED-33","Pediatria","Sepse, Choque Séptico e Outros tipos de Choque"],["PREV-01","Medicina Preventiva e Social","Ética médica, Bioética e Documentação"],["PREV-02","Medicina Preventiva e Social","Estudos Epidemiológicos (Análise Estatística e Aplicação)"],["PREV-03","Medicina Preventiva e Social","Estudos Epidemiológicos (Classificação)"],["PREV-04","Medicina Preventiva e Social","Perfis e Indicadores Demográficos"],["PREV-05","Medicina Preventiva e Social","Indicadores de Morbimortalidade"],["PREV-06","Medicina Preventiva e Social","Níveis de Prevenção"],["PREV-07","Medicina Preventiva e Social","Aspectos Históricos do SUS"],["PREV-08","Medicina Preventiva e Social","A Evolução do SUS"],["PREV-09","Medicina Preventiva e Social","Atenção Primária à Saúde"],["PREV-10","Medicina Preventiva e Social","Estatística de Testes Diagnósticos"],["PREV-11","Medicina Preventiva e Social","Notificação"],["PREV-12","Medicina Preventiva e Social","Vigilância em Saúde do Trabalhador"],["PREV-13","Medicina Preventiva e Social","Epidemias, Endemias e Pandemias"],["RAD-01","Radiologia e Diagnóstico por Imagem","Radiografia - Conceitos Básicos"],["RAD-02","Radiologia e Diagnóstico por Imagem","Tomografia e Ressonância - Conceitos Básicos"],["RAD-03","Radiologia e Diagnóstico por Imagem","USG - Conceitos Básicos"]];
+const SIGLA = {"Cirurgia Geral":"CIR","Clínica Médica":"CM","Ginecologia e Obstetrícia":"GO","Pediatria":"PED","Medicina Preventiva e Social":"PREV","Radiologia e Diagnóstico por Imagem":"RAD"};
+const MODELOS = {a: {nome: 'Opus', id: 'claude-opus-5-5', tier: 'complex'}, b: {nome: 'Sonnet', id: 'claude-sonnet-5-5', tier: 'default'}};
+const LOTE = 20;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const chave = s => String(s).replace(/#/g, '~').replace(/[^A-Za-z0-9_\-.~:@+]/g, '_');
+const ls = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+const erroTxt = e => e?.message || e?.code || 'erro';
+
+let db = null, dl = null, me = null, sample = null;
+const temas = new Map();
+TEMAS_BASE.forEach(([c,a,t]) => temas.set(c, {area:a, tema:t}));
+const temaPorCodigo = c => { const u = String(c || '').trim().toUpperCase(); for (const k of temas.keys()) if (k.toUpperCase() === u) return k; return null; };
+let provas = [], resp = new Map(), revs = new Map();
+let P = null, etapa = 'inicio';
+let questoes = [], unsubQ = null;
+let filtro = 'todas', cur = null, sel = {principal:null, secundario:null, descartar:false}, selDe = null, salvando = false, usoCache = null;
+let nova = null;
+let rodando = null;
+
+const nomeT = c => temas.get(c)?.tema || 'código fora da lista';
+const areaT = c => temas.get(c)?.area || '';
+const provaDoc = () => provas.find(p => chave(p.prova) === P) || null;
+const mods = () => provaDoc()?.modelos || {a: 'Opus', b: 'Sonnet'};
+function aviso(msg){ const a = $('#aviso'); a.textContent = msg || ''; a.classList.toggle('hide', !msg); }
+function estado(msg, erro){ const e = $('#estado'); e.textContent = msg || ''; e.classList.toggle('flash', !!erro); }
+async function gravar(ref, corpo){
+  for (let t = 0; ; t++){
+    try { return await ref.set(corpo); }
+    catch(e){ if (t < 3 && (e?.code === 'resource_exhausted' || e?.code === 'unavailable')) await new Promise(r => setTimeout(r, 900 * (t + 1) + Math.random() * 400)); else throw e; }
+  }
+}
+async function baixar(nome, dados){
+  if (!dl){ aviso('Esta visualização não permite baixar arquivos. Abra a página no claude.ai em um computador.'); return false; }
+  try { await dl.save({filename: nome, data: dados}); aviso(`Baixado: ${nome}.`); return true; }
+  catch(e){ if (e?.code !== 'declined') aviso('Não consegui baixar: ' + erroTxt(e)); return false; }
+}
+
+/* ================= respostas, status ================= */
+const R = (q, m) => resp.get(q.key + '~' + m);
+function statusDe(q){
+  const a = R(q, 'a'), b = R(q, 'b');
+  if (!a || !b) return {st: 'pendente', motivo: 'falta classificação'};
+  if (!a.valido || !b.valido) return {st: 'revisar', motivo: 'código fora da lista'};
+  if (!a.principal || !b.principal) return {st: 'revisar', motivo: 'sem tema da lista'};
+  if (a.principal !== b.principal) return {st: 'revisar', motivo: 'divergência'};
+  return {st: 'auto', principal: a.principal, secundario: a.secundario && a.secundario === b.secundario ? a.secundario : null};
+}
+const revDe = q => revs.get(q.key);
+function finalDe(q){
+  const r = revDe(q);
+  if (r) return r.descartar ? null : {principal: r.principal, secundario: r.secundario || null, origem: 'você'};
+  const s = statusDe(q);
+  return s.st === 'auto' ? {principal: s.principal, secundario: s.secundario, origem: 'consenso'} : null;
+}
+
+/* ================= rota / navegação ================= */
+const ETAPAS = [['texto','Texto','PDF lido'],['quest','Questões','conferidas'],['class','Classificação','Opus e Sonnet'],['rev','Desempate','você decide'],['res','Resultado','ranking de temas']];
+function progresso(){
+  const pd = provaDoc();
+  if (!pd) return {salva: false};
+  const n = questoes.length;
+  const ca = questoes.filter(q => R(q,'a')).length, cb = questoes.filter(q => R(q,'b')).length;
+  const feitas = questoes.filter(revDe).length;
+  return {salva: true, n, ca, cb, classOk: n && ca === n && cb === n, feitas, revOk: n && feitas === n};
+}
+function renderRota(){
+  const r = $('#rota');
+  r.classList.toggle('hide', etapa === 'inicio');
+  if (etapa === 'inicio') return;
+  const pg = progresso();
+  const feito = {texto: pg.salva || !!(nova && nova.texto), quest: pg.salva, class: !!pg.classOk, rev: !!pg.revOk, res: false};
+  const pode = {texto: !pg.salva, quest: !pg.salva && !!(nova && nova.questoes), class: pg.salva, rev: pg.salva && pg.ca + pg.cb > 0, res: pg.salva};
+  const sub = {texto: pg.salva ? 'salvo' : 'PDF lido', quest: pg.salva ? `${pg.n} questões` : 'conferidas', class: pg.salva ? `${Math.min(pg.ca, pg.cb)} de ${pg.n}` : 'Opus e Sonnet', rev: pg.salva ? `${pg.feitas} de ${pg.n}` : 'você decide', res: 'ranking de temas'};
+  r.innerHTML = ETAPAS.map(([k, nome], i) => `<button class="est${feito[k] ? ' feito' : ''}${etapa === k ? ' agora' : ''}" data-e="${k}"${pode[k] || etapa === k ? '' : ' disabled'}><span class="bola">${feito[k] && etapa !== k ? '✓' : i + 1}</span><b>${nome}</b><small>${esc(sub[k])}</small></button>`).join('');
+}
+$('#rota').onclick = e => { const b = e.target.closest('[data-e]'); if (b && !b.disabled) ir(b.dataset.e); };
+function ir(e){
+  etapa = e;
+  ['inicio','texto','quest','class','rev','res'].forEach(k => $('#v-' + k).classList.toggle('hide', k !== e));
+  const pd = provaDoc();
+  $('#top-prova').textContent = e === 'inicio' ? '' : (pd ? pd.prova : (nova ? nomeNova() : ''));
+  if (P) ls.set('cur.etapa.' + P, e);
+  if (e === 'class') renderClass();
+  if (e === 'res') renderRes();
+  if (e === 'rev'){ const m = mods(); $('#atalho-a').textContent = m.a; $('#atalho-b').textContent = m.b; renderMesa(); }
+  if (e === 'inicio') renderLista();
+  renderRota();
+  window.scrollTo(0, 0);
+}
+$('#ir-inicio').onclick = () => ir('inicio');
+
+/* ================= início ================= */
+function renderLista(){
+  const el = $('#provas-lista');
+  if (!db){ el.innerHTML = '<p class="mute">Sem armazenamento: abra esta página no claude.ai, com sua conta.</p>'; return; }
+  if (!provas.length){ el.innerHTML = '<p class="mute">Nenhuma prova ainda. Comece soltando um PDF ao lado.</p>'; return; }
+  el.innerHTML = provas.map(p => {
+    const k = chave(p.prova);
+    const rs = [...resp.values()].filter(r => r.prova === p.prova);
+    const ca = rs.filter(r => r.modelo === 'a').length, cb = rs.filter(r => r.modelo === 'b').length;
+    const fe = [...revs.values()].filter(r => r.prova === p.prova).length;
+    const cls = Math.min(ca, cb);
+    return `<div class="pv"><div><b>${esc(p.prova)}</b><div class="mini"><span class="ok">${esc(p.total)} questões</span><span class="${cls >= p.total ? 'ok' : 'ag'}">classificadas ${cls}/${esc(p.total)}</span><span class="${fe >= p.total ? 'ok' : fe ? 'ag' : ''}">revisadas ${fe}/${esc(p.total)}</span></div></div><button class="pri" data-abrir="${esc(k)}">${fe >= p.total ? 'Ver resultado' : 'Continuar'}</button></div>`;
+  }).join('');
+}
+$('#provas-lista').onclick = e => { const b = e.target.closest('[data-abrir]'); if (b) abrirProva(b.dataset.abrir); };
+function abrirProva(k, etapaInicial){
+  nova = null;
+  trocarProva(k);
+  const pd = provaDoc();
+  const ult = ls.get('cur.etapa.' + k);
+  const rs = [...resp.values()].filter(r => r.prova === pd?.prova);
+  const ca = rs.filter(r => r.modelo === 'a').length, cb = rs.filter(r => r.modelo === 'b').length;
+  ir(etapaInicial || (['class','rev','res'].includes(ult) ? ult : (Math.min(ca, cb) >= (pd?.total || 1) ? 'rev' : 'class')));
+}
+
+/* ================= 1. PDF → texto ================= */
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function carregarScript(src){ return new Promise((ok, falha) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => falha(new Error('não carregou ' + src)); document.head.appendChild(s); }); }
+async function pdfjs(){
+  if (!window.pdfjsLib){
+    await carregarScript(PDFJS + 'pdf.worker.min.js');
+    await carregarScript(PDFJS + 'pdf.min.js');
+  }
+  try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; } catch(e){}
+  return window.pdfjsLib;
+}
+function infoProva(nomeArq){
+  const stem = nomeArq.replace(/\.pdf$/i, '');
+  const m = stem.match(/^(.*?)[_\- ]((?:19|20)\d{2})\b/);
+  return m ? {banca: m[1], ano: m[2]} : {banca: stem, ano: ''};
+}
+function nomeNova(){ const b = $('#f-banca').value.trim() || 'PROVA', a = $('#f-ano').value.trim(); return a ? `${b}_${a}` : b; }
+
+/*EXTRATOR-INICIO*/
+const PADROES = [
+  ['{01}', /^\s*\{(\d{1,3})\}\s*$/],
+  ['(1)', /^\s*\((\d{1,3})\)\s*(?:\S.*)?$/],
+  ['QUESTÃO 12', /^\s*QUEST[ÃA]O\s*(?:N[º°O.]?\s*)?(\d{1,3})\b/i],
+  ['12. / 12) / 12 -', /^\s*(\d{1,3})\s*[.)\-–—]\s+\S/],
+  ['número sozinho', /^\s*(\d{1,3})\s*$/]
+];
+const ROTULO = /^\s*(?:\{\d{1,3}\}|\(\d{1,3}\)|QUEST[ÃA]O\s*(?:N[º°O.]?\s*)?\d{1,3}\s*[.:)\-–—]?|\d{1,3}\s*[.)\-–—])\s*/i;
+const IMAGEM = /\b(imagem|figura|fotografia|foto|radiografia|eletrocardiograma|ecg|tomografia|ultrassonografia|gr[áa]fico|tabela)\b/i;
+const MARCADOR = /^\{\d{1,3}\}$/;
+function agrupar(itens){
+  const g = new Map();
+  for (const it of itens){ const k = Math.round(it.y / 3); if (!g.has(k)) g.set(k, []); g.get(k).push(it); }
+  return g;
+}
+function linhasDeItens(itens){
+  return [...agrupar(itens).entries()].sort((a,b) => a[0] - b[0]).map(([, its]) => {
+    its.sort((a,b) => a.x0 - b.x0);
+    let s = '', fim = null;
+    for (const it of its){
+      if (fim !== null && it.x0 - fim > 1 && !s.endsWith(' ') && !it.s.startsWith(' ')) s += ' ';
+      s += it.s; fim = it.x1;
+    }
+    return s.replace(/\s+$/, '');
+  });
+}
+function acharCalha(itens, largura){
+  if (itens.length < 25) return null;
+  const linhas = agrupar(itens), n = linhas.size;
+  let melhorX = null, menor = Infinity;
+  for (let x = 0.35 * largura; x <= 0.65 * largura; x += 2){
+    let cruzam = 0;
+    linhas.forEach(its => { if (its.some(p => p.x0 < x - 1 && p.x1 > x + 1)) cruzam++; });
+    if (cruzam < menor){ menor = cruzam; melhorX = x; }
+  }
+  if (menor > Math.max(2, 0.05 * n)) return null;
+  const inicios = [];
+  linhas.forEach(its => { const d = its.filter(p => p.x0 >= melhorX); if (d.length) inicios.push(Math.min(...d.map(p => p.x0))); });
+  if (inicios.length < 0.25 * n) return null;
+  inicios.sort((a,b) => a - b);
+  const med = inicios[Math.floor(inicios.length / 2)];
+  return inicios.filter(v => Math.abs(v - med) <= 4).length >= 0.7 * inicios.length ? melhorX : null;
+}
+function juntarItens(itens){
+  // O pdf.js às vezes quebra uma palavra em pedaços colados ("{", "01", "}"): junta antes de analisar.
+  const out = [];
+  [...agrupar(itens).values()].forEach(its => {
+    its.sort((a,b) => a.x0 - b.x0);
+    let atual = null;
+    for (const it of its){
+      if (!it.s.trim()){ if (atual) atual.fechado = true; continue; }
+      if (atual && !atual.fechado && it.x0 - atual.x1 < 0.8 && it.x0 - atual.x1 > -2){ atual.s += it.s; atual.x1 = Math.max(atual.x1, it.x1); }
+      else { atual = {s: it.s, x0: it.x0, x1: it.x1, y: it.y}; out.push(atual); }
+    }
+  });
+  return out.map(({s, x0, x1, y}) => ({s, x0, x1, y}));
+}
+function textoDaPagina(itensBrutos, largura, altura){
+  const itens = juntarItens(itensBrutos);
+  const t = its => linhasDeItens(its).join('\n');
+  const centro = largura / 2;
+  const marcadores = itens.filter(p => MARCADOR.test(p.s.trim()));
+  if (marcadores.length){
+    // Provas com marcadores {01} (FUVEST): a página pode começar em largura inteira e virar duas colunas.
+    const cruzam = itens.some(p => p.y > 45 && p.y < altura - 35 && p.x0 < centro - 2 && p.x1 > centro + 2);
+    const pares = [];
+    for (const a of marcadores) for (const b of marcadores) if (a.x0 < centro && centro < b.x0 && Math.abs(a.y - b.y) < 3) pares.push(a.y);
+    if (cruzam && pares.length){
+      const tr = Math.min(...pares) - 6;
+      return [t(itens.filter(p => p.y < tr)), t(itens.filter(p => p.y >= tr && p.x0 < centro)), t(itens.filter(p => p.y >= tr && p.x0 >= centro))].join('\n');
+    }
+    if (!cruzam) return t(itens.filter(p => p.x0 < centro)) + '\n' + t(itens.filter(p => p.x0 >= centro));
+    return t(itens);
+  }
+  const calha = acharCalha(itens, largura);
+  if (calha === null) return t(itens);
+  return t(itens.filter(i => i.x0 < calha)) + '\n' + t(itens.filter(i => i.x0 >= calha));
+}
+function removerBordas(paginas){
+  const nl = l => l.trim().toLowerCase().replace(/\d+/g, '#');
+  const porPag = paginas.map(p => p.split('\n'));
+  if (paginas.length < 3) return porPag.flat();
+  const cont = new Map();
+  for (const ls_ of porPag){
+    const bordas = new Set([...ls_.slice(0, 3), ...ls_.slice(-3)].filter(l => l.trim()).map(nl));
+    bordas.forEach(b => cont.set(b, (cont.get(b) || 0) + 1));
+  }
+  const rep = new Set([...cont.entries()].filter(([, n]) => n >= paginas.length / 2).map(([l]) => l));
+  return porPag.flatMap(ls_ => ls_.filter((l, j) => !((j < 3 || j >= ls_.length - 3) && rep.has(nl(l)) && !PADROES.some(([, p]) => p.test(l)))));
+}
+function maiorSequencia(cand){
+  let melhor = [];
+  cand.forEach(([l0, n0], i) => {
+    const cadeia = [[l0, n0]]; let esp = n0 + 1;
+    for (const [l, n] of cand.slice(i + 1)) if (n === esp || n === esp + 1){ cadeia.push([l, n]); esp = n + 1; }
+    if (cadeia.length > melhor.length) melhor = cadeia;
+  });
+  for (let k = melhor.length - 2; k >= 0; k--){
+    const [l, n] = melhor[k], prox = melhor[k + 1][0];
+    const mesmas = cand.filter(c => c[1] === n && l < c[0] && c[0] < prox);
+    if (mesmas.length) melhor[k] = mesmas[mesmas.length - 1];
+  }
+  return melhor;
+}
+function separar(texto){
+  const linhas = texto.split('\n');
+  let melhor = [], padrao = '';
+  for (const [nome, re] of PADROES){
+    const cand = []; linhas.forEach((l, i) => { const m = l.match(re); if (m) cand.push([i, +m[1]]); });
+    const seq = maiorSequencia(cand);
+    if (seq.length > melhor.length){ melhor = seq; padrao = nome; }
+  }
+  const qs = melhor.map(([i, n], k) => {
+    const fim = k + 1 < melhor.length ? melhor[k + 1][0] : linhas.length;
+    return {numero: n, texto: linhas.slice(i, fim).join('\n').trim()};
+  });
+  // "Texto para as questões 06 e 07" fica no fim da questão anterior: move para cada questão citada.
+  const apoio = /^Texto para as quest[õo]es?\s+(\d+)\s+(?:e|a)\s+(\d+)\s*$/i, comp = [];
+  qs.forEach(q => {
+    const p = q.texto.split('\n'), j = p.findIndex(l => apoio.test(l.trim()));
+    if (j > 0){ const m = p[j].trim().match(apoio); comp.push([+m[1], +m[2], p.slice(j).join('\n')]); q.texto = p.slice(0, j).join('\n').trim(); }
+  });
+  comp.forEach(([a, b, t]) => qs.forEach(q => { if (q.numero >= a && q.numero <= b){ const i = q.texto.indexOf('\n'); q.texto = i < 0 ? q.texto + '\n' + t : q.texto.slice(0, i) + '\n' + t + q.texto.slice(i); } }));
+  qs.forEach(q => { q.tem_imagem = IMAGEM.test(q.texto); });
+  qs.padrao = padrao;
+  return qs;
+}
+
+document.addEventListener('dragover', e => { if (etapa === 'inicio'){ e.preventDefault(); $('#drop').classList.add('sobre'); } });
+document.addEventListener('dragleave', () => $('#drop').classList.remove('sobre'));
+document.addEventListener('drop', e => { if (etapa !== 'inicio') return; e.preventDefault(); $('#drop').classList.remove('sobre'); const f = [...e.dataTransfer.files].find(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf'); if (f) lerPDF(f); });
+$('#pdf').onchange = e => { const f = e.target.files[0]; if (f) lerPDF(f); e.target.value = ''; };
+
+async function lerPDF(arquivo){
+  P = null; questoes = []; unsubQ && unsubQ(); unsubQ = null;
+  nova = {arquivo, paginas: [], vazias: [], pdf: null, texto: '', questoes: null};
+  const inf = infoProva(arquivo.name);
+  $('#f-banca').value = inf.banca; $('#f-ano').value = inf.ano;
+  $('#texto').value = ''; $('#tx-ocr').innerHTML = ''; $('#tx-separar').disabled = true;
+  $('#tx-tit').textContent = 'Lendo o PDF…'; $('#tx-pags').textContent = '0'; $('#tx-barra').style.width = '0';
+  ir('texto');
+  try {
+    const lib = await pdfjs();
+    const pdf = await lib.getDocument({data: await arquivo.arrayBuffer(), isEvalSupported: false}).promise;
+    nova.pdf = pdf;
+    for (let i = 1; i <= pdf.numPages; i++){
+      const pg = await pdf.getPage(i);
+      const vp = pg.getViewport({scale: 1});
+      const tc = await pg.getTextContent();
+      const itens = tc.items.filter(it => it.str && it.str.trim()).map(it => ({s: it.str, x0: it.transform[4], x1: it.transform[4] + (it.width || 0), y: vp.height - it.transform[5]}));
+      const t = textoDaPagina(itens, vp.width, vp.height);
+      nova.paginas.push(t);
+      if (t.replace(/\s/g, '').length < 40) nova.vazias.push(i);
+      $('#tx-pags').textContent = `${i}/${pdf.numPages}`;
+      $('#tx-barra').style.width = (100 * i / pdf.numPages) + '%';
+    }
+    montarTexto();
+    $('#tx-tit').textContent = `Texto de ${nova.paginas.length} páginas`;
+    if (nova.vazias.length) mostrarOCR();
+  } catch(e){
+    $('#tx-tit').textContent = 'Não consegui ler esse PDF';
+    $('#tx-ocr').innerHTML = `<div class="alerta">${esc(erroTxt(e))}</div>`;
+  }
+}
+function montarTexto(){
+  nova.texto = removerBordas(nova.paginas).join('\n');
+  $('#texto').value = nova.texto;
+  $('#tx-separar').disabled = !nova.texto.trim();
+  renderRota();
+}
+function mostrarOCR(){
+  const v = nova.vazias;
+  const quase = v.length > nova.paginas.length / 2;
+  $('#tx-ocr').innerHTML = `<div class="alerta">${quase ? 'Parece uma prova escaneada' : `${v.length} página(s) sem texto`}: ${v.length <= 12 ? 'páginas ' + v.join(', ') : v.length + ' páginas'}. O Claude pode ler essas páginas como imagem (OCR).</div><button class="pri" id="tx-ocr-ir" style="margin-top:8px;width:100%">Fazer OCR com o Claude</button>`;
+  $('#tx-ocr-ir').onclick = fazerOCR;
+}
+async function fazerOCR(){
+  const bt = $('#tx-ocr-ir');
+  if (!sample){ aviso('O Claude não está disponível nesta visualização.'); return; }
+  let max = 4;
+  try { const lim = await sample.limits(); if (!lim.images){ aviso('Esta visualização não envia imagens ao Claude.'); return; } max = Math.min(lim.images.maxCount || 4, 4); } catch(e){}
+  bt.disabled = true;
+  const pend = [...nova.vazias];
+  try {
+    for (let i = 0; i < pend.length; i += max){
+      const grupo = pend.slice(i, i + max);
+      bt.textContent = `Lendo páginas ${grupo.join(', ')}…`;
+      const imgs = [];
+      for (const n of grupo){
+        const pg = await nova.pdf.getPage(n);
+        const vp = pg.getViewport({scale: 2});
+        const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+        await pg.render({canvasContext: cv.getContext('2d'), viewport: vp}).promise;
+        imgs.push(await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85)));
+      }
+      const textos = await sample.json(`As ${grupo.length} imagens são páginas de uma prova de residência médica, nesta ordem: páginas ${grupo.join(', ')}. Transcreva o texto de cada página exatamente como está, mantendo a numeração das questões e as alternativas, cada questão começando em uma linha nova. Se a página tem duas colunas, transcreva a coluna da esquerda inteira e depois a da direita. Ignore cabeçalho e rodapé repetidos. Responda só um array JSON com ${grupo.length} strings, uma por página, na mesma ordem.`, {images: imgs, modelTier: 'default'});
+      grupo.forEach((n, j) => { if (Array.isArray(textos) && typeof textos[j] === 'string') nova.paginas[n - 1] = textos[j]; });
+      nova.vazias = nova.vazias.filter(n => !grupo.includes(n));
+      montarTexto();
+    }
+    $('#tx-ocr').innerHTML = '<div class="certo">OCR concluído. Confira o texto antes de separar.</div>';
+  } catch(e){
+    bt.disabled = false; bt.textContent = 'Tentar o OCR de novo';
+    aviso(e?.code === 'not_granted' ? 'Sem permissão para usar o Claude nesta página.' : 'O OCR parou: ' + erroTxt(e));
+  }
+}
+$('#texto').addEventListener('input', () => { if (nova){ nova.texto = $('#texto').value; nova.questoes = null; } });
+$('#tx-baixar').onclick = () => baixar(nomeNova() + '.txt', $('#texto').value);
+$('#tx-separar').onclick = () => { nova.texto = $('#texto').value; nova.questoes = separar(nova.texto); renderQuest(); ir('quest'); };
+
+/* ================= 2. separar questões ================= */
+function renderQuest(){
+  const qs = nova.questoes || [];
+  const nums = qs.map(q => q.numero);
+  const falt = nums.length ? Array.from({length: nums[nums.length - 1] - nums[0] + 1}, (_, i) => nums[0] + i).filter(n => !nums.includes(n)) : [];
+  const esp = parseInt($('#qs-esperado').value, 10) || null;
+  $('#qs-tit').textContent = qs.length ? `Questões ${nums[0]} a ${nums[nums.length - 1]}` : 'Nenhuma questão encontrada';
+  $('#qs-n').textContent = esp ? `${qs.length}/${esp}` : qs.length;
+  $('#qs-n-sub').textContent = 'questões encontradas';
+  const ok = qs.length && !falt.length && (!esp || qs.length === esp);
+  $('#qs-check').innerHTML = ok ? '<div class="certo">Bateu. Pode salvar.</div>'
+    : `<div class="alerta">${!qs.length ? 'Não achei o começo das questões. Confira se cada uma começa com o número (“12.” ou “Questão 12”).' : falt.length ? `Faltam as questões ${falt.slice(0, 15).join(', ')}${falt.length > 15 ? '…' : ''}: devem estar coladas na anterior.` : `Achei ${qs.length}, esperava ${esp}.`} Dá para salvar mesmo assim, ou voltar e corrigir o texto.</div>`;
+  $('#qs-lista').innerHTML = qs.map(q => `<div><b>${esc(q.numero)}</b><span>${esc(q.texto.replace(ROTULO, '').replace(/\s+/g, ' ').slice(0, 140))}</span></div>`).join('') + falt.map(n => `<div class="falta"><b>${n}</b><span>não encontrada</span></div>`).join('');
+  $('#qs-salvar').disabled = !qs.length;
+}
+$('#qs-esperado').oninput = () => nova && renderQuest();
+$('#qs-voltar').onclick = () => ir('texto');
+$('#qs-salvar').onclick = async () => {
+  if (!db){ aviso('Sem armazenamento: abra esta página no claude.ai.'); return; }
+  const nome = nomeNova(), k = chave(nome);
+  if (provas.some(p => chave(p.prova) === k) && !$('#qs-salvar').dataset.conf){
+    $('#qs-estado').textContent = `Já existe a prova ${nome}. Clique de novo para substituir as questões (classificações e revisões antigas continuam lá).`;
+    $('#qs-salvar').dataset.conf = '1'; return;
+  }
+  delete $('#qs-salvar').dataset.conf;
+  $('#qs-salvar').disabled = true;
+  const qs = nova.questoes, banca = $('#f-banca').value.trim(), ano = parseInt($('#f-ano').value, 10) || null;
+  try {
+    for (let i = 0; i < qs.length; i++){
+      const q = qs[i], id = `${nome}#${String(q.numero).padStart(3, '0')}`;
+      $('#qs-estado').textContent = `Salvando questão ${i + 1} de ${qs.length}…`;
+      await gravar(db.collection('questoes').doc(chave(id)), {id, prova: nome, banca, ano, numero: q.numero, texto: q.texto, tem_imagem: q.tem_imagem});
+    }
+    const t = nova.texto, partes = Math.ceil(t.length / 200000) || 1;
+    for (let i = 0; i < partes; i++) await gravar(db.collection('textos').doc(`${k}~${i + 1}`), {prova: nome, parte: i + 1, texto: t.slice(i * 200000, (i + 1) * 200000)});
+    await gravar(db.collection('provas').doc(k), {prova: nome, banca, ano, total: qs.length, partes_texto: partes, modelos: {a: MODELOS.a.nome, b: MODELOS.b.nome}, origem: 'pdf', criada_em: Date.now()});
+    $('#qs-estado').textContent = '';
+    nova = null;
+    trocarProva(k);
+    ir('class');
+  } catch(e){ $('#qs-estado').textContent = 'Parou com erro: ' + erroTxt(e) + '. Clique de novo para continuar.'; }
+  $('#qs-salvar').disabled = false;
+};
+
+/* ================= 3. classificação ================= */
+function promptLote(lote){
+  const lista = [...temas.entries()].map(([c, v]) => `${c};${v.area};${v.tema}`).join('\n');
+  const qs = lote.map(q => `## Questão ${q.numero}${q.tem_imagem ? ' [imagem]' : ''}\n${q.texto.replace(ROTULO, '').replace(/[ \t]+/g, ' ').trim()}`).join('\n\n');
+  return `Você classifica questões de provas de residência médica do Brasil por tema, para medir a incidência de cada tema.
+
+LISTA OFICIAL DE TEMAS (codigo;area;tema):
+${lista}
+
+REGRAS
+1. Use somente códigos da lista, escritos exatamente como nela. Nunca invente código nem tema.
+2. principal = o tema que o candidato precisa dominar para acertar a questão (o que ela cobra), não o cenário do caso. Exemplo: paciente diabético com infarto, em que a pergunta é a conduta no infarto: o tema é Síndrome Coronariana, não Diabetes.
+3. secundario = um segundo tema da lista que a questão também cobra de verdade. Preencha sempre que existir; use null quando a questão cobra um tema só.
+4. Se nenhum tema da lista serve, principal = "NENHUM".
+5. "[imagem]" marca uma figura que não veio no texto. Classifique pelo texto.
+6. Temas com o mesmo nome em duas áreas: Pediatria se o paciente for criança ou adolescente, Clínica Médica se for adulto. Entre Cirurgia Geral e Clínica Médica, a área do enfoque da questão.
+7. Classifique cada uma das ${lote.length} questões abaixo, de forma independente, sem pular nenhuma.
+
+RESPOSTA: somente um array JSON, um objeto por questão, na ordem, assim:
+[{"n": 12, "principal": "CM-06", "secundario": null}]
+
+QUESTÕES
+${qs}`;
+}
+function lerJSON(txt){
+  const i = txt.indexOf('['), j = txt.lastIndexOf(']');
+  if (i < 0 || j < i) throw {code: 'invalid_json', message: 'resposta sem a lista JSON'};
+  return JSON.parse(txt.slice(i, j + 1));
+}
+function renderClass(){
+  const pd = provaDoc(); if (!pd) return;
+  const n = questoes.length || pd.total;
+  for (const m of ['a','b']){
+    const c = questoes.filter(q => R(q, m)).length;
+    $(`#cl-${m}-n`).textContent = c; $(`#cl-${m}-tot`).textContent = `de ${n} questões`;
+    $(`#cl-${m}-barra`).style.width = n ? (100 * c / n) + '%' : 0;
+    if (!rodando && c === n && n) $(`#cl-${m}-st`).textContent = 'Concluído.';
+  }
+  const pg = progresso();
+  $('#cl-tit').textContent = pg.classOk ? 'Classificação concluída' : 'Classificação automática';
+  $('#cl-ir').classList.toggle('hide', !!rodando || pg.classOk);
+  $('#cl-ir').textContent = (pg.ca || pg.cb) ? 'Continuar a classificação' : 'Classificar com Opus e Sonnet';
+  $('#cl-parar').classList.toggle('hide', !rodando);
+  $('#cl-desempate').classList.toggle('hide', !!rodando || !(pg.ca + pg.cb));
+  $('#cl-desempate').classList.toggle('pri', !!pg.classOk);
+  if (pd.origem !== 'pdf'){ $('#cl-ir').classList.add('hide'); }
+  const st = questoes.map(statusDe), feitas = st.filter(s => s.st !== 'pendente');
+  if (feitas.length){
+    const auto = st.filter(s => s.st === 'auto').length, rev = st.filter(s => s.st === 'revisar').length;
+    const meio = Math.floor(questoes.length / 2);
+    const pc = (a, b) => { const x = st.slice(a, b).filter(s => s.st !== 'pendente'); return x.length ? Math.round(100 * x.filter(s => s.st === 'auto').length / x.length) + '%' : '—'; };
+    $('#cl-comp').innerHTML = [[auto, 'os dois concordaram'], [rev, 'vão para o desempate'], [pc(0, meio), 'concordância, 1ª metade'], [pc(meio, questoes.length), 'concordância, 2ª metade']].map(([v, t]) => `<div><b>${esc(v)}</b><small>${esc(t)}</small></div>`).join('');
+  } else $('#cl-comp').innerHTML = '';
+}
+async function rodarModelo(m, ctl){
+  const st = $(`#cl-${m}-st`);
+  const pend = questoes.filter(q => !R(q, m));
+  const lotes = []; for (let i = 0; i < pend.length; i += LOTE) lotes.push(pend.slice(i, i + LOTE));
+  for (let li = 0; li < lotes.length; li++){
+    if (ctl.signal.aborted) return;
+    const lote = lotes[li];
+    st.textContent = `Lote ${li + 1} de ${lotes.length} (questões ${lote[0].numero}–${lote[lote.length - 1].numero}): pensando…`;
+    const r = await sample(promptLote(lote), {model: MODELOS[m].id, modelTier: MODELOS[m].tier, signal: ctl.signal, onText: () => { st.textContent = `Lote ${li + 1} de ${lotes.length}: escrevendo…`; }});
+    const arr = lerJSON(r.text);
+    const porN = new Map(); (Array.isArray(arr) ? arr : []).forEach(o => { if (o && o.n != null) porN.set(Number(o.n), o); });
+    st.textContent = `Lote ${li + 1} de ${lotes.length}: salvando…`;
+    for (const q of lote){
+      const o = porN.get(Number(q.numero)); if (!o) continue;
+      const brutoP = String(o.principal ?? '').trim(), brutoS = String(o.secundario ?? '').trim();
+      const vazio = v => !v || /^(nenhum|nenhuma|null|none|-|—)$/i.test(v);
+      const p = vazio(brutoP) ? null : temaPorCodigo(brutoP);
+      let s = vazio(brutoS) ? null : temaPorCodigo(brutoS); if (s === p) s = null;
+      const corpo = {prova: q.prova, qkey: q.key, numero: q.numero, modelo: m, principal: p, secundario: s, bruto: brutoP + (brutoS ? ';' + brutoS : ''), valido: vazio(brutoP) || !!p, modelo_usado: r.modelApplied || MODELOS[m].tier, em: Date.now()};
+      await gravar(db.collection('respostas').doc(q.key + '~' + m), corpo);
+      resp.set(q.key + '~' + m, corpo);
+    }
+    renderClass(); renderRota();
+  }
+  st.textContent = questoes.every(q => R(q, m)) ? 'Concluído.' : 'Terminou, mas faltaram questões na resposta. Clique em continuar para refazer só elas.';
+}
+$('#cl-ir').onclick = async () => {
+  if (!sample){ aviso('O Claude não está disponível nesta visualização: abra a página no claude.ai.'); return; }
+  if (!questoes.length) return;
+  const ctl = new AbortController(); rodando = ctl; renderClass();
+  const erros = [];
+  await Promise.all(['a','b'].map(m => rodarModelo(m, ctl).catch(e => {
+    if (e?.code === 'cancelled') { $(`#cl-${m}-st`).textContent = 'Parado. Clique em continuar quando quiser.'; return; }
+    const msg = e?.code === 'not_granted' ? 'Sem permissão para usar o Claude.' : e?.code === 'rate_limited' ? 'Limite de uso atingido. Espere um pouco e continue.' : 'Parou: ' + erroTxt(e);
+    $(`#cl-${m}-st`).textContent = msg + ' O que já foi feito está salvo.'; erros.push(msg);
+  })));
+  rodando = null; renderClass(); renderRota();
+  if (progresso().classOk) aviso('');
+};
+$('#cl-parar').onclick = () => rodando && rodando.abort();
+$('#cl-desempate').onclick = () => ir('rev');
+
+/* ================= 4. desempate ================= */
+const lista = () => questoes.filter(q => filtro === 'todas' ? true : filtro === 'divergencias' ? statusDe(q).st !== 'auto' : !revDe(q));
+function uso(){
+  if (usoCache) return usoCache;
+  const m = new Map(), add = c => { if (c) m.set(c, (m.get(c) || 0) + 1); };
+  revs.forEach(r => { add(r.principal); add(r.secundario); });
+  questoes.forEach(q => { if (!revDe(q)){ const s = statusDe(q); if (s.st === 'auto') add(s.principal); } });
+  return usoCache = m;
+}
+function sugestoes(q){
+  const mm = mods();
+  return [['a', mm.a, '1'], ['b', mm.b, '2']].map(([k, nome, tecla]) => { const r = R(q, k) || {}; return {k, nome, tecla, p: r.principal || null, s: r.secundario || null, bruto: r.bruto, falta: !R(q, k)}; });
+}
+const candidatos = q => [...new Set(sugestoes(q).flatMap(x => [x.p, x.s]).filter(c => c && temas.has(c)))];
+function classeCell(q){
+  const r = revDe(q); let c = 'cell';
+  if (r){ c += ' feita'; if (r.descartar) c += ' desc'; else if (r.ia_principal && !r.concordou_com_ia) c += ' mudou'; }
+  else c += statusDe(q).st === 'auto' ? ' auto' : ' div';
+  if (q.key === cur) c += ' cur';
+  if (filtro !== 'todas' && !lista().includes(q)) c += ' fora';
+  return c;
+}
+function renderCells(){ $('#cells').innerHTML = questoes.map(q => `<button class="${classeCell(q)}" data-k="${esc(q.key)}" title="Questão ${esc(q.numero)}">${esc(q.numero)}</button>`).join(''); }
+const linhaTema = c => c ? `<span class="cod">${esc(c)}</span>${esc(nomeT(c))}` : '<span class="mute">nenhum tema</span>';
+function renderMesa(){
+  if (etapa !== 'rev') return;
+  if (!cur || !questoes.some(q => q.key === cur)){ const l = lista(); cur = (l.find(q => !revDe(q)) || l[0] || questoes[0])?.key || null; }
+  renderCells(); renderQ();
+}
+function renderQ(){
+  const q = questoes.find(x => x.key === cur); if (!q) return;
+  if (selDe !== q.key) iniciarSel(q);
+  const s = statusDe(q), r = revDe(q);
+  $('#q-num').textContent = 'Questão ' + q.numero;
+  const tags = [];
+  if (r) tags.push('<span class="tag feita">Revisada</span>');
+  tags.push(s.st === 'auto' ? '<span class="tag auto">Os dois concordaram</span>' : `<span class="tag div">${esc(s.motivo)}</span>`);
+  if (q.tem_imagem) tags.push('<span class="tag img">Pode ter imagem</span>');
+  $('#q-tags').innerHTML = tags.join(' ');
+  $('#q-texto').textContent = q.texto || '(texto não encontrado)';
+  $('#sugs').innerHTML = '<h3>Sugestões dos modelos</h3>' + sugestoes(q).map(x => {
+    const on = x.p && !sel.descartar && sel.principal === x.p && (sel.secundario || null) === (x.s || null);
+    const corpo = x.falta ? '<span class="mute">ainda não classificou</span>' : x.p ? linhaTema(x.p) : `<span class="mute">${x.bruto && !/^nenhum/i.test(x.bruto) ? 'código fora da lista: ' + esc(x.bruto) : 'nenhum tema da lista'}</span>`;
+    return `<button class="sug${on ? ' on' : ''}" data-m="${x.k}"><span class="who">${esc(x.nome)} <kbd>${x.tecla}</kbd></span><span class="p">${corpo}</span>${x.s ? `<span class="s">+ secundário: <span class="cod">${esc(x.s)}</span>${esc(nomeT(x.s))}</span>` : ''}</button>`;
+  }).join('');
+  const vp = $('#val-p');
+  if (sel.descartar){ vp.className = 'val'; vp.innerHTML = 'Nenhum tema da lista serve <button data-limpa="p">Desfazer</button>'; }
+  else if (sel.principal){ vp.className = 'val'; vp.innerHTML = `<span>${linhaTema(sel.principal)}</span><button data-limpa="p">Limpar</button>`; }
+  else { vp.className = 'val nada'; vp.textContent = 'Escolha uma sugestão ou busque abaixo'; }
+  const vs = $('#val-s');
+  if (sel.secundario && !sel.descartar){ vs.className = 'val'; vs.innerHTML = `<span>${linhaTema(sel.secundario)}</span><button data-limpa="s">Limpar</button>`; }
+  else { vs.className = 'val nada'; vs.textContent = 'Sem secundário'; }
+  const cands = candidatos(q);
+  $('#chips-p').innerHTML = cands.map(c => `<button class="chip${sel.principal === c && !sel.descartar ? ' on' : ''}" data-cp="${esc(c)}"><span class="cod">${esc(c)}</span>${esc(nomeT(c))}</button>`).join('');
+  $('#chips-s').innerHTML = cands.filter(c => c !== sel.principal).map(c => `<button class="chip${sel.secundario === c ? ' on' : ''}" data-cs="${esc(c)}"><span class="cod">${esc(c)}</span>${esc(nomeT(c))}</button>`).join('');
+  $('#nenhum').textContent = sel.descartar ? 'Marcada: nenhum tema serve' : 'Nenhum tema da lista serve';
+  $('#nenhum').classList.toggle('pri', sel.descartar);
+  const l = lista(), i = l.findIndex(x => x.key === q.key);
+  $('#ant').disabled = i <= 0;
+  $('#salvar').disabled = salvando;
+  if (!salvando && !$('#estado').classList.contains('flash')) estado(r ? 'Já revisada. Se mudar algo, salve de novo.' : '');
+}
+function iniciarSel(q){
+  selDe = q.key;
+  const r = revDe(q), s = statusDe(q);
+  if (r) sel = {principal: r.principal || null, secundario: r.secundario || null, descartar: !!r.descartar};
+  else if (s.st === 'auto') sel = {principal: s.principal, secundario: s.secundario || null, descartar: false};
+  else sel = {principal: null, secundario: null, descartar: false};
+  $('#busca-p').value = ''; $('#busca-s').value = '';
+  document.querySelectorAll('.menu').forEach(m => m.classList.add('hide'));
+  $('#novo').classList.add('hide'); estado('');
+}
+function irQ(key){ cur = key; renderCells(); renderQ(); document.querySelector('.cell.cur')?.scrollIntoView({block: 'nearest'}); }
+function proxima(){
+  const i = questoes.findIndex(x => x.key === cur), l = lista();
+  const prox = questoes.slice(i + 1).find(q => l.includes(q)) || (filtro === 'todas' ? null : l.find(q => q.key !== cur));
+  if (prox) irQ(prox.key);
+  else if (questoes.every(revDe)){ aviso('Todas revisadas. Veja o resultado.'); ir('res'); }
+  else estado('Fim da lista. Use “Só não revisadas” para ver o que falta.');
+}
+function anterior(){ const l = lista(), i = l.findIndex(x => x.key === cur); if (i > 0) irQ(l[i - 1].key); }
+$('#cells').onclick = e => { const b = e.target.closest('[data-k]'); if (b) irQ(b.dataset.k); };
+document.querySelector('.seg').onclick = e => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  filtro = b.dataset.f;
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  const l = lista(); if (!l.some(q => q.key === cur) && l.length) cur = l[0].key;
+  renderCells(); renderQ();
+};
+$('#ant').onclick = anterior;
+function aplicarSug(k){
+  const q = questoes.find(x => x.key === cur); if (!q) return;
+  const x = sugestoes(q).find(s => s.k === k);
+  if (!x || !x.p){ estado('Esse modelo não deu um tema válido. Escolha outro.', true); return; }
+  sel = {principal: x.p, secundario: x.s || null, descartar: false}; estado(''); renderQ();
+}
+function setP(c){ sel.principal = c; sel.descartar = false; if (sel.secundario === c) sel.secundario = null; estado(''); renderQ(); }
+function setS(c){ sel.secundario = c === sel.principal ? null : c; renderQ(); }
+$('#dec').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.m) aplicarSug(t.dataset.m);
+  else if (t.dataset.cp) setP(t.dataset.cp);
+  else if (t.dataset.cs) setS(sel.secundario === t.dataset.cs ? null : t.dataset.cs);
+  else if (t.dataset.limpa === 'p'){ sel.principal = null; sel.descartar = false; renderQ(); }
+  else if (t.dataset.limpa === 's') setS(null);
+});
+$('#nenhum').onclick = () => { sel.descartar = !sel.descartar; if (sel.descartar){ sel.principal = null; sel.secundario = null; } renderQ(); };
+
+function buscar(txt){
+  const toks = norm(txt).trim().split(/\s+/).filter(Boolean), u = uso();
+  if (!toks.length) return [...u.entries()].filter(([c]) => temas.has(c)).sort((a,b) => b[1] - a[1]).slice(0, 6).map(([c, n]) => ({c, n}));
+  const out = [];
+  temas.forEach((v, c) => {
+    const nt = norm(v.tema), w = nt.split(/[^a-z0-9]+/).filter(Boolean), cn = norm(c), an = norm(v.area);
+    let score = 0;
+    for (const tk of toks){
+      const s = cn.startsWith(tk) ? 5 : w[0] && w[0].startsWith(tk) ? 4 : w.some(x => x.startsWith(tk)) ? 3 : nt.includes(tk) ? 2 : an.split(/\s+/).some(x => x.startsWith(tk)) ? 1 : 0;
+      if (!s) return; score += s;
+    }
+    out.push({c, score, n: u.get(c) || 0});
+  });
+  out.sort((a,b) => b.score - a.score || b.n - a.n || a.c.localeCompare(b.c, 'pt', {numeric: true}));
+  return out.slice(0, 8);
+}
+function montarAC(inp, menu, escolher){
+  const st = {itens: [], act: 0};
+  const desenhar = () => {
+    const txt = inp.value.trim(), res = buscar(txt);
+    st.itens = res.map(r => ({tipo: 'tema', c: r.c, n: r.n}));
+    if (txt.length >= 2 && !res.some(r => norm(nomeT(r.c)) === norm(txt))) st.itens.push({tipo: 'novo', txt});
+    if (!st.itens.length){ menu.classList.add('hide'); return; }
+    st.act = Math.min(st.act, st.itens.length - 1);
+    menu.innerHTML = (!txt ? '<div class="cab">Mais usados até agora</div>' : '') + st.itens.map((it, i) => it.tipo === 'novo'
+      ? `<div data-i="${i}" class="novo${i === st.act ? ' act' : ''}">+ Criar tema “${esc(it.txt)}”</div>`
+      : `<div data-i="${i}" class="${i === st.act ? 'act' : ''}"><span><span class="cod">${esc(it.c)}</span>${esc(nomeT(it.c))}</span><small>${esc(areaT(it.c))}${it.n ? ` · usado ${it.n}×` : ''}${temas.get(it.c)?.novo ? ' · tema criado por vocês' : ''}</small></div>`).join('');
+    menu.classList.remove('hide');
+  };
+  const pegar = i => { const it = st.itens[i]; if (!it) return; menu.classList.add('hide'); if (it.tipo === 'novo') abrirNovo(it.txt, escolher); else { inp.value = ''; escolher(it.c); } };
+  inp.addEventListener('input', () => { st.act = 0; desenhar(); });
+  inp.addEventListener('focus', desenhar);
+  inp.addEventListener('blur', () => setTimeout(() => menu.classList.add('hide'), 150));
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown'){ e.preventDefault(); st.act = Math.min(st.act + 1, st.itens.length - 1); desenhar(); }
+    else if (e.key === 'ArrowUp'){ e.preventDefault(); st.act = Math.max(st.act - 1, 0); desenhar(); }
+    else if (e.key === 'Enter'){ e.preventDefault(); if (!menu.classList.contains('hide')) pegar(st.act); }
+    else if (e.key === 'Escape'){ menu.classList.add('hide'); inp.blur(); }
+  });
+  menu.addEventListener('pointerdown', e => { const d = e.target.closest('[data-i]'); if (d){ e.preventDefault(); pegar(+d.dataset.i); } });
+}
+montarAC($('#busca-p'), $('#menu-p'), setP);
+montarAC($('#busca-s'), $('#menu-s'), setS);
+
+let novoDestino = null;
+$('#novo-area').innerHTML = Object.keys(SIGLA).map(a => `<option>${esc(a)}</option>`).join('');
+function abrirNovo(txt, destino){
+  novoDestino = destino;
+  $('#novo-nome').value = txt.charAt(0).toUpperCase() + txt.slice(1);
+  const q = questoes.find(x => x.key === cur), ref = sel.principal || (q && candidatos(q)[0]);
+  if (ref && areaT(ref)) $('#novo-area').value = areaT(ref);
+  $('#novo').classList.remove('hide'); $('#novo-nome').focus();
+}
+$('#novo-x').onclick = () => $('#novo').classList.add('hide');
+$('#novo-ok').onclick = async () => {
+  const nome = $('#novo-nome').value.trim(), area = $('#novo-area').value; if (!nome) return;
+  const pref = SIGLA[area]; let max = 0;
+  temas.forEach((v, c) => { const m = c.match(new RegExp('^' + pref + '-(\\d+)$')); if (m) max = Math.max(max, +m[1]); });
+  const codigo = `${pref}-${String(max + 1).padStart(2, '0')}`;
+  $('#novo-ok').disabled = true;
+  try {
+    if (db) await gravar(db.collection('temas_novos').doc(chave(codigo)), {codigo, area, tema: nome, criado_por: me || null, em: Date.now()});
+    temas.set(codigo, {area, tema: nome, novo: true});
+    $('#novo').classList.add('hide'); $('#busca-p').value = ''; $('#busca-s').value = '';
+    novoDestino && novoDestino(codigo);
+    estado(`Tema ${codigo} criado.`);
+  } catch(e){ estado('Não consegui criar o tema: ' + erroTxt(e), true); }
+  $('#novo-ok').disabled = false;
+};
+$('#novo-nome').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $('#novo-ok').click(); } });
+
+async function salvar(){
+  const q = questoes.find(x => x.key === cur); if (!q || salvando) return;
+  if (!sel.descartar && !sel.principal){ estado('Escolha um tema principal ou marque “Nenhum tema da lista serve”.', true); return; }
+  if (!db){ estado('Sem conexão com o armazenamento.', true); return; }
+  const s = statusDe(q), ia = s.st === 'auto' ? s.principal : null;
+  const corpo = {id: q.id, prova: q.prova, numero: q.numero, tipo: s.st === 'auto' ? 'piloto' : s.motivo,
+    principal: sel.descartar ? null : sel.principal, secundario: sel.descartar ? null : (sel.secundario || null), descartar: !!sel.descartar,
+    ia_principal: ia, concordou_com_ia: ia ? (!sel.descartar && sel.principal === ia) : null,
+    a_principal: R(q,'a')?.principal || null, b_principal: R(q,'b')?.principal || null, revisor: me || null, em: Date.now()};
+  const ant = revDe(q);
+  if (!ant || ant.principal !== corpo.principal || (ant.secundario || null) !== corpo.secundario || !!ant.descartar !== corpo.descartar){
+    salvando = true; estado('Salvando…'); $('#salvar').disabled = true;
+    try { await gravar(db.collection('revisoes').doc(q.key), corpo); revs.set(q.key, corpo); }
+    catch(e){ salvando = false; $('#salvar').disabled = false; estado('Não salvou: ' + erroTxt(e) + '. Tente de novo.', true); return; }
+    salvando = false;
+  }
+  usoCache = null; renderRota(); proxima();
+}
+$('#salvar').onclick = salvar;
+document.addEventListener('keydown', e => {
+  if (etapa !== 'rev') return;
+  const el = e.target;
+  if (el.matches('input,select,textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === '1') aplicarSug('a');
+  else if (e.key === '2') aplicarSug('b');
+  else if (e.key === 'Enter' && !el.matches('button')){ e.preventDefault(); salvar(); }
+  else if (e.key === 'ArrowRight') proxima();
+  else if (e.key === 'ArrowLeft') anterior();
+  else if (e.key === '/'){ e.preventDefault(); $('#busca-p').focus(); }
+});
+
+/* ================= 5. resultado ================= */
+function incidencia(){
+  const pts = new Map(), add = (c, v, tipo) => { if (!c) return; const o = pts.get(c) || {p: 0, s: 0, pts: 0}; o[tipo]++; o.pts += v; pts.set(c, o); };
+  questoes.forEach(q => { const f = finalDe(q); if (f){ add(f.principal, 1, 'p'); add(f.secundario, 0.5, 's'); } });
+  return [...pts.entries()].map(([c, o]) => ({c, ...o})).sort((a,b) => b.pts - a.pts || a.c.localeCompare(b.c));
+}
+function renderRes(){
+  const qs = questoes, n = qs.length, meio = Math.floor(n / 2), mm = mods();
+  $('#res-tit').textContent = 'Resultado · ' + (provaDoc()?.prova || '');
+  $('#th-a').textContent = mm.a; $('#th-b').textContent = mm.b;
+  const auto = qs.filter(q => statusDe(q).st === 'auto'), autoRev = auto.filter(revDe);
+  const ok = autoRev.filter(q => revDe(q).concordou_com_ia);
+  const pct = autoRev.length ? Math.round(100 * ok.length / autoRev.length) : null;
+  $('#res-pct').textContent = pct === null ? '—' : pct + '%';
+  const tr = $('#res-trilho'); tr.style.width = (pct || 0) + '%'; tr.classList.toggle('baixo', pct !== null && pct < 90);
+  const falta = auto.length - autoRev.length;
+  $('#res-ver').textContent = pct === null ? 'Revise as questões em que os dois concordaram para ver a taxa.'
+    : falta ? `Parcial: faltam ${falta} das ${auto.length} questões de consenso.`
+    : pct >= 90 ? 'Passou da meta: dá para confiar no consenso dos dois nas próximas provas.'
+    : 'Abaixo da meta: os dois erram juntos com frequência. Vale ajustar a lista de temas ou as regras.';
+  const rv = qs.filter(q => revDe(q) && !revDe(q).descartar);
+  const acerto = m => rv.length ? Math.round(100 * rv.filter(q => R(q, m)?.principal === revDe(q).principal).length / rv.length) + '%' : '—';
+  const metade = (a, b) => { const x = autoRev.filter(q => { const i = qs.indexOf(q); return i >= a && i < b; }); return x.length ? Math.round(100 * x.filter(q => revDe(q).concordou_com_ia).length / x.length) + '%' : '—'; };
+  $('#res-nums').innerHTML = [
+    [`${qs.filter(revDe).length}/${n}`, 'questões revisadas'],
+    [acerto('a'), `acerto do ${mm.a} sozinho`],
+    [acerto('b'), `acerto do ${mm.b} sozinho`],
+    [metade(0, meio), 'consenso, 1ª metade'],
+    [metade(meio, n), 'consenso, 2ª metade'],
+    [qs.filter(q => revDe(q)?.descartar).length, 'sem tema da lista']
+  ].map(([v, t]) => `<div><b>${esc(v)}</b><small>${esc(t)}</small></div>`).join('');
+  const divs = qs.filter(q => statusDe(q).st !== 'auto');
+  $('#res-lead').textContent = n ? `${auto.length} de ${n} questões tiveram consenso entre ${mm.a} e ${mm.b}; ${divs.length} foram para desempate. “Acerto sozinho” compara cada modelo com a sua decisão final.` : '';
+  const inc = incidencia(), max = inc[0]?.pts || 1;
+  $('#res-rank').innerHTML = inc.length ? inc.slice(0, 25).map(t => `<div><span>${linhaTema(t.c)}</span><span class="bar"><i style="width:${100 * t.pts / max}%"></i></span><b>${t.pts.toLocaleString("pt-BR")}</b></div>`).join('') + (inc.length > 25 ? `<p class="mute">e mais ${inc.length - 25} temas no CSV.</p>` : '') : '<p class="mute">Aparece conforme as questões têm tema definido.</p>';
+  const areas = new Map(); inc.forEach(t => areas.set(areaT(t.c), (areas.get(areaT(t.c)) || 0) + t.pts));
+  const al = [...areas.entries()].sort((a,b) => b[1] - a[1]), amax = al[0]?.[1] || 1;
+  $('#res-areas').innerHTML = al.map(([a, v]) => `<div><span>${esc(a)}</span><span class="bar"><i style="width:${100 * v / amax}%"></i></span><b>${v.toLocaleString("pt-BR")}</b></div>`).join('');
+  const link = q => `<a data-ir="${esc(q.key)}">Questão ${esc(q.numero)}</a>`;
+  const mud = autoRev.filter(q => !revDe(q).concordou_com_ia);
+  $('#res-mud').innerHTML = mud.length ? mud.map(q => { const r = revDe(q); return `<tr><td>${link(q)}</td><td>${linhaTema(statusDe(q).principal)}</td><td>${r.descartar ? 'nenhum tema serve' : linhaTema(r.principal)}</td></tr>`; }).join('') : '<tr><td colspan="3">Nenhuma até agora.</td></tr>';
+  const dr = divs.filter(revDe);
+  $('#res-div').innerHTML = dr.length ? dr.map(q => { const r = revDe(q), a = R(q,'a')?.principal, b = R(q,'b')?.principal, m = c => c && c === r.principal ? ' style="font-weight:700;color:var(--ok)"' : ''; return `<tr><td>${link(q)}</td><td${m(a)}>${linhaTema(a)}</td><td${m(b)}>${linhaTema(b)}</td><td>${r.descartar ? 'nenhum tema serve' : linhaTema(r.principal)}</td></tr>`; }).join('') : '<tr><td colspan="4">Nenhuma revisada até agora.</td></tr>';
+  $('#dl-temas').classList.toggle('hide', ![...temas.values()].some(v => v.novo));
+}
+$('#v-res').addEventListener('click', e => { const a = e.target.closest('[data-ir]'); if (a){ ir('rev'); irQ(a.dataset.ir); } });
+const csv = linhas => '﻿' + linhas.map(l => l.map(v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(';')).join('\n') + '\n';
+$('#dl-class').onclick = () => { const mm = mods(); baixar(`${provaDoc().prova}_classificacao.csv`, csv([['questao', mm.a + '_principal', mm.a + '_secundario', mm.b + '_principal', mm.b + '_secundario', 'status', 'final_principal', 'final_secundario', 'origem'], ...questoes.map(q => { const f = finalDe(q), r = revDe(q); return [q.numero, R(q,'a')?.principal, R(q,'a')?.secundario, R(q,'b')?.principal, R(q,'b')?.secundario, statusDe(q).st, f?.principal, f?.secundario, r?.descartar ? 'sem tema' : f?.origem || 'pendente']; })])); };
+$('#dl-inc').onclick = () => baixar(`${provaDoc().prova}_incidencia.csv`, csv([['codigo', 'area', 'tema', 'vezes_principal', 'vezes_secundario', 'pontos'], ...incidencia().map(t => [t.c, areaT(t.c), nomeT(t.c), t.p, t.s, String(t.pts).replace('.', ',')])]));
+$('#dl-texto').onclick = async () => {
+  const pd = provaDoc(); if (!pd || !db) return;
+  try { const s = await db.collection('textos').where('prova', '==', pd.prova).get(); const t = s.docs.map(d => d.data()).sort((a,b) => a.parte - b.parte).map(d => d.texto).join(''); if (t) baixar(pd.prova + '.txt', t); else aviso('Esta prova não tem o texto salvo (foi importada).'); }
+  catch(e){ aviso('Não consegui ler o texto: ' + erroTxt(e)); }
+};
+$('#dl-rev').onclick = () => { const l = [...revs.values()].sort((a,b) => String(a.id).localeCompare(String(b.id))).map(r => JSON.stringify({id: r.id, tipo: r.tipo, principal: r.principal, secundario: r.secundario, descartar: r.descartar, ia_principal: r.ia_principal, concordou_com_ia: r.concordou_com_ia})); if (l.length) baixar('revisoes.txt', l.join('\n') + '\n'); };
+$('#dl-temas').onclick = () => baixar('temas.csv', '﻿codigo;area;tema\n' + [...temas.entries()].map(([c, v]) => [c, v.area, v.tema].join(';')).join('\n') + '\n');
+
+/* ================= importar do Codex ================= */
+let arqQ = [], arqC = [];
+$('#arq').onchange = async e => {
+  arqQ = []; arqC = [];
+  for (const f of e.target.files){ for (const l of (await f.text()).split(/\r?\n/)){ if (!l.trim()) continue; try { const r = JSON.parse(l); if ('texto' in r) arqQ.push(r); else if ('status' in r) arqC.push(r); } catch(err){} } }
+  const nomes = [...new Set(arqQ.map(q => q.prova))].sort(), temC = new Set(arqC.map(c => c.prova));
+  $('#imp-lista').innerHTML = nomes.length ? nomes.map(p => `<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" value="${esc(p)}"${temC.has(p) ? ' checked' : ''} style="width:20px;height:20px;min-height:0"> <span><b>${esc(p)}</b> · ${arqQ.filter(q => q.prova === p).length} questões${temC.has(p) ? '' : ' · sem classificação'}</span></label>`).join('') : '<p class="mute">Não achei questões nesses arquivos.</p>';
+  $('#imp-ok').classList.toggle('hide', !nomes.length);
+};
+$('#imp-ok').onclick = async () => {
+  if (!db) return;
+  const marc = [...document.querySelectorAll('#imp-lista input:checked')].map(i => i.value); if (!marc.length) return;
+  $('#imp-ok').disabled = true;
+  const cmap = new Map(arqC.map(c => [c.id, c]));
+  try {
+    for (const p of marc){
+      const qs = arqQ.filter(q => q.prova === p).sort((a,b) => a.numero - b.numero);
+      for (let i = 0; i < qs.length; i++){
+        const q = qs[i], k = chave(q.id), c = cmap.get(q.id);
+        $('#imp-estado').textContent = `${p}: questão ${i + 1} de ${qs.length}…`;
+        await gravar(db.collection('questoes').doc(k), {id: q.id, prova: p, banca: q.banca || null, ano: q.ano || null, numero: q.numero, texto: q.texto || '', tem_imagem: !!q.tem_imagem});
+        if (c) for (const m of ['a','b']){ const x = c[m] || {}; await gravar(db.collection('respostas').doc(k + '~' + m), {prova: p, qkey: k, numero: q.numero, modelo: m, principal: x.principal || null, secundario: x.secundario || null, bruto: x.principal || '', valido: true, modelo_usado: 'importado', em: Date.now()}); }
+      }
+      await gravar(db.collection('provas').doc(chave(p)), {prova: p, banca: qs[0]?.banca || null, ano: qs[0]?.ano || null, total: qs.length, modelos: {a: 'Claude', b: 'ChatGPT'}, origem: 'importada', criada_em: Date.now()});
+    }
+    $('#imp-estado').textContent = 'Pronto.';
+  } catch(e){ $('#imp-estado').textContent = 'Parou: ' + erroTxt(e) + '. Pode importar de novo.'; }
+  $('#imp-ok').disabled = false;
+};
+
+/* ================= conexão ================= */
+function trocarProva(k){
+  if (!db) return;
+  if (P === k && unsubQ) return;
+  P = k; questoes = []; cur = null; selDe = null; usoCache = null;
+  unsubQ && unsubQ();
+  const pd = provaDoc();
+  unsubQ = db.collection('questoes').where('prova', '==', pd ? pd.prova : k).onSnapshot(s => {
+    questoes = s.docs.map(d => ({key: d.id, ...d.data()})).sort((a,b) => a.numero - b.numero);
+    usoCache = null; atualizar();
+  }, e => aviso('Não consegui ler as questões: ' + erroTxt(e)));
+}
+function atualizar(){
+  renderRota();
+  if (etapa === 'inicio') renderLista();
+  else if (etapa === 'class') renderClass();
+  else if (etapa === 'rev') renderMesa();
+  else if (etapa === 'res') renderRes();
+}
+
+(async () => {
+  const C = window.claude;
+  const timer = setTimeout(() => aviso('Ainda não consegui acessar o armazenamento desta página. Os dados aparecem assim que ele responder.'), 10000);
+  try {
+    [db, dl, sample] = await Promise.all(['db', 'downloads', 'sample'].map(n => C?.use ? C.use(n).catch(() => null) : null));
+    const u = C?.use ? await C.use('user').catch(() => null) : null;
+    me = u ? await u.id() : null;
+  } catch(e){}
+  if (!db){ clearTimeout(timer); renderLista(); return; }
+  db.collection('provas').onSnapshot(s => {
+    if (!s.metadata.fromCache){ clearTimeout(timer); aviso(''); }
+    provas = s.docs.map(d => d.data()).sort((a,b) => String(a.prova).localeCompare(String(b.prova)));
+    atualizar();
+  }, e => { clearTimeout(timer); aviso('Não consegui ler as provas: ' + erroTxt(e)); });
+  db.collection('respostas').onSnapshot(s => { resp = new Map(s.docs.map(d => [d.id, d.data()])); usoCache = null; atualizar(); }, e => aviso('Não consegui ler as classificações: ' + erroTxt(e)));
+  db.collection('revisoes').onSnapshot(s => { revs = new Map(s.docs.map(d => [d.id, d.data()])); usoCache = null; atualizar(); }, e => aviso('Não consegui ler as revisões: ' + erroTxt(e)));
+  db.collection('temas_novos').onSnapshot(s => { s.docs.forEach(d => { const t = d.data(); if (t.codigo) temas.set(t.codigo, {area: t.area, tema: t.tema, novo: true}); }); atualizar(); }, () => {});
+})();
+}
+</script>
+</body>
+</html>
