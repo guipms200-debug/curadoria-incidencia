@@ -1,11 +1,12 @@
 """Configuração. O que muda de pessoa para pessoa fica em config_local.json
 (criado por `python configurar.py`, não vai para o GitHub)."""
 import json
+import os
 import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent
-ARQ_LOCAL = RAIZ / "config_local.json"
+ARQ_LOCAL = Path(os.environ.get("CURADORIA_CONFIG", RAIZ / "config_local.json"))
 ARQ_TEMAS = RAIZ / "temas.csv"
 TRABALHO = RAIZ / "trabalho"          # rascunhos locais; não vão para o Drive
 
@@ -19,8 +20,8 @@ PASTA_RESULTADOS = "4 - Resultados"
 # quando a empresa lançar ou aposentar um modelo.
 PARES = {
     "chatgpt": [
-        {"rotulo": "Sol", "motor": "codex", "modelo": "gpt-5.6-sol"},
-        {"rotulo": "Terra", "motor": "codex", "modelo": "gpt-5.6-terra"},
+        {"rotulo": "Sol", "motor": "codex", "modelo": "gpt-6.2-sol"},
+        {"rotulo": "Terra", "motor": "codex", "modelo": "gpt-6.1-terra"},
     ],
     "claude": [
         {"rotulo": "Opus", "motor": "claude", "modelo": "claude-opus-5-5"},
@@ -31,7 +32,7 @@ PARES = {
 # Como chamar cada IA pela linha de comando. O texto da pergunta vai pela
 # entrada padrão (stdin). {modelo} é trocado pelo nome do modelo.
 MOTORES = {
-    "codex": ["codex", "exec", "--skip-git-repo-check", "-m", "{modelo}", "-"],
+    "codex": ["codex", "exec", "--ignore-user-config", "--ephemeral", "--skip-git-repo-check", "--sandbox", "read-only", "-m", "{modelo}", "-"],
     "claude": ["claude", "-p", "--model", "{modelo}"],
 }
 
@@ -69,3 +70,4 @@ def carregar(exigir_drive: bool = True) -> dict:
 
 def pasta(cfg: dict, nome: str) -> Path:
     return Path(cfg["pasta_curadoria"]) / nome
+

@@ -1,0 +1,33 @@
+<dialog id="ajuda" aria-labelledby="ajuda-titulo">
+  <button id="fechar-ajuda" class="fechar">Fechar</button>
+  <h2 id="ajuda-titulo">Como usar</h2>
+  <p>Você faz a curadoria nesta página. Sol e Terra são chamados pelo Codex do seu computador; mantenha o programa local aberto enquanto classifica e salva nos arquivos.</p>
+  <div id="conexao-status" role="status">Programa local desconectado.</div>
+  <div class="ajuda-grid">
+  <section><h3>Instalação no Windows — uma vez</h3>
+    <ol>
+      <li>Instale <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python 3.12 ou mais recente</a> e marque <b>Add Python to PATH</b>. Instale também <a href="https://nodejs.org/" target="_blank" rel="noopener">Node.js LTS</a>.</li>
+      <li>Baixe a <a href="https://github.com/guipms200-debug/curadoria-incidencia/tree/codex/painel-curadoria-web" target="_blank" rel="noopener">versão com o fluxo completo no GitHub</a>. Use Code → Download ZIP e extraia. O repositório é privado: entre na sua conta e, no caso do Leo, aceite o convite.</li>
+      <li>Na pasta extraída, dê dois cliques em <b>INSTALAR.cmd</b>. Ele prepara as dependências e o Codex.</li>
+      <li>Faça login com sua conta ChatGPT quando o Codex solicitar. A classificação usa o acesso disponível na sua conta. <a href="https://learn.chatgpt.com/docs/codex/cli" target="_blank" rel="noopener">Instruções oficiais</a>.</li>
+      <li>Dê dois cliques em <b>INICIAR-PAINEL.cmd</b>. Ele abre este site conectado ao computador. Mantenha a janela aberta. Se o navegador perguntar, permita acesso deste site à rede local.</li>
+      <li>Preencha seu nome e escolha abaixo a pasta de arquivos. Para usar o Drive, instale o Google Drive para computador, adicione a pasta compartilhada ao Meu Drive e informe o caminho completo de <b>Curadoria de incidência</b>.</li>
+    </ol>
+    <p>Se o navegador bloquear a ligação local, use <b>INICIAR-LOCAL.cmd</b>: abre a mesma interface, com todas as etapas, em 127.0.0.1.</p>
+    <details><summary>PDF escaneado: instalar OCR opcional</summary><p>Instale o <a href="https://github.com/UB-Mannheim/tesseract/wiki" target="_blank" rel="noopener">Tesseract para Windows</a>, incluindo o idioma Português. Adicione a pasta do Tesseract ao PATH e reabra o programa local. O botão Fazer OCR local transcreve as páginas; você confere o texto antes de continuar.</p></details>
+  </section>
+  <section><h3>Conectar e configurar</h3>
+    <p><a href="http://127.0.0.1:8766/conectar" target="_top">Conectar este site ao programa local aberto</a></p><button id="testar-conexao">Verificar conexão</button>
+    <form id="configurar-local">
+      <label>Seu nome<input id="revisor-local" required maxlength="80" placeholder="Guilherme ou Leo"></label>
+      <label>Pasta Curadoria de incidência<input id="pasta-local" placeholder="G:\Meu Drive\Banco de provas de residência\Curadoria de incidência"></label>
+      <p class="mute">Deixe a pasta vazia para criar uma pasta local separada dentro do projeto. Nesse caso, ela não será sincronizada com o Drive.</p>
+      <p><b>Modelos:</b> GPT‑6.2 Sol + GPT‑6.1 Terra. Cada modelo recebe as questões numa sessão independente. Se um modelo não estiver disponível, o erro será mostrado; não há substituição automática.</p>
+      <button class="pri" type="submit">Salvar configuração</button>
+    </form>
+    <h3>Uso de cada prova</h3>
+    <ol><li>Escolha ou solte o PDF na tela principal.</li><li>Confira o texto. Faça OCR nas páginas sem texto, se necessário. As alterações são salvas como rascunho.</li><li>Separe as questões e informe a quantidade do caderno. Só avance se todos os números estiverem presentes.</li><li>Clique em Classificar com Sol e Terra. Acompanhe o progresso de cada um; se parar, continue apenas o que falta.</li><li>Na conciliação, use 1 e 2 para escolher uma sugestão, busque outro tema quando necessário e Enter para salvar. Só você decide.</li><li>Clique em Concluir conciliação e ver resultado. Veja incidência, acerto do consenso e comparações; baixe os arquivos.</li></ol>
+    <h3>Onde fica salvo</h3><p>O navegador guarda PDF, rascunho e andamento em IndexedDB. Quando conectado, os textos confirmados, classificações, decisões e resultados também ficam na pasta configurada. Não limpe os dados do navegador antes de salvar no computador ou baixar uma cópia.</p>
+    <button id="backup-navegador">Baixar cópia do andamento</button>
+  </section></div>
+</dialog>

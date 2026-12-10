@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 const n = (v, digits = 0) => Number(v).toLocaleString('pt-BR', {maximumFractionDigits: digits});
 const labels = {consenso:'Consenso', humana:'Decisão humana', divergencia:'Para desempate', pendente:'Falta classificação', descartada:'Descartada'};
-const names = {visao:'Visão geral', provas:'Provas', incidencia:'Incidência de temas', auditoria:'Auditoria', fluxo:'Processamento'};
+const names = {visao:'Visão geral', incidencia:'Incidência de temas'};
 const titles = {visao:'O que mais cai, com evidência.', provas:'Cada prova, um percurso rastreável.', incidencia:'Prioridades que vêm das provas.', auditoria:'Da classificação à decisão final.', fluxo:'Seu fluxo de curadoria, reunido.'};
 const descriptions = {visao:'Acompanhe a curadoria das provas e transforme questões em prioridades.', provas:'Veja o par de modelos, a cobertura e as questões que ainda precisam de revisão.', incidencia:'Compare os temas por banca e ano, com os mesmos pesos do projeto.', auditoria:'Confira as sugestões independentes e a origem de cada classificação.', fluxo:'Extraia, classifique, revise e gere resultados usando os scripts do repositório.'};
 let data = {schema:'curadoria-painel/v1', gerado_em:null, temas:{}, provas:[], avisos:[], pesos:{peso_principal:1,peso_secundario:.5,decaimento_anual:.85}};
@@ -29,8 +29,8 @@ function metrics() {
     ['Aguardando decisão', t.divergencia + t.pendente, `${n(t.divergencia)} divergências · ${n(t.pendente)} sem par completo`, 'PENDÊNCIAS']
   ].map(([label, count, detail, tag]) => `<article class="metric"><span class="metric-label">${label}</span><span class="tag">${tag}</span><strong>${n(count)}</strong><small>${detail}</small></article>`).join('')}</section>`;
 }
-function empty(title = 'Sua próxima evidência começa aqui.', body = 'Importe a exportação do repositório para visualizar suas provas. Os arquivos são lidos apenas neste navegador.') {
-  return `<div class="empty"><span class="empty-icon" aria-hidden="true">▤</span><h3>${title}</h3><p>${body}</p><button class="secondary" data-import>Importar painel.json</button></div>`;
+function empty(title = 'Sua próxima evidência começa aqui.', body = 'Faça uma curadoria na tela principal. Os resultados salvos aparecem automaticamente neste painel.') {
+  return `<div class="empty"><span class="empty-icon" aria-hidden="true">▤</span><h3>${title}</h3><p>${body}</p><a class="secondary" href="/">Fazer curadoria</a></div>`;
 }
 function validationCard() {
   return `<article class="card validation"><div class="card-head"><h2>Método validado</h2><span class="pill">Piloto de referência</span></div><div class="card-body"><div class="large">94,8<small>%</small></div><p><strong>de acerto quando as IAs concordaram</strong></p><p>73 consensos corretos em 77.<br>USP-SP 2027 · Opus + Sonnet<br>Gabarito: Guilherme · 100 questões.</p><p class="divider">Meta do método: ≥ 90%. Cada novo par de modelos precisa de seu próprio piloto.</p><a href="https://drive.google.com/file/d/16R0JyYQFRebPykEVlvU_QYmfKiNwNr3T/view?usp=drivesdk" target="_blank" rel="noopener">Consultar relatório original</a></div></article>`;
@@ -54,7 +54,8 @@ function steps() { return `<article class="card"><div class="card-head"><h2>Um p
   ['RESULTADOS', 'Incidência auditável', 'Tema principal, secundário e peso por recência.']
 ].map(([tag, title, body]) => `<div class="step"><span>${tag}</span><strong>${title}</strong><p>${body}</p></div>`).join('')}</div></article>`; }
 function overview() {
-  return metrics() + `<div class="grid"><article class="card"><div class="card-head"><div><h2>Temas mais recorrentes</h2><p>O que se destaca nas provas selecionadas</p></div><a class="text-link" href="#incidencia">Explorar</a></div>${chart()}</article>${validationCard()}</div><article class="card"><div class="card-head"><h2>Provas em curadoria</h2><a class="text-link" href="#provas">Ver todas</a></div>${provaTable(5)}</article>` + steps();
+  const salvas=selected().filter(p=>p.finalizada);
+  return metrics() + `<div class="grid"><article class="card"><div class="card-head"><div><h2>Temas mais recorrentes</h2><p>O que se destaca nas provas selecionadas</p></div><a class="text-link" href="#incidencia">Explorar</a></div>${chart()}</article>${validationCard()}</div><article class="card"><div class="card-head"><h2>Resultados concluídos</h2><a class="text-link" href="/">Fazer curadoria</a></div><div class="card-body">${salvas.length?salvas.map(p=>`<p><a href="/?prova=${encodeURIComponent(p.id)}">${esc(p.id)}</a> · ${p.questoes.length} questões</p>`).join(''):'Os resultados aparecem aqui quando você conclui uma curadoria na tela principal.'}</div></article>`;
 }
 function incidenceView() {
   const rows = ranking(), t = totals(selected());
@@ -74,7 +75,7 @@ function render() {
   $('title').textContent = titles[state.view]; $('subtitle').textContent=descriptions[state.view]; $('crumb').textContent=names[state.view];
   document.querySelectorAll('[data-view]').forEach(a=>{const active=a.dataset.view===state.view;a.classList.toggle('active',active);active?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');});
   $('filters').hidden=state.view==='fluxo';
-  $('source').textContent = data.gerado_em ? `${local&&!source?'Leitura da pasta sincronizada':'Cópia importada: '+source} · Gerada em ${new Date(data.gerado_em).toLocaleString('pt-BR')} · ${data.provas.length} provas` : 'Nenhuma base de provas carregada · O piloto de referência abaixo é independente desta base';
+  $('source').textContent = data.gerado_em ? `${source?'Cópia importada: '+source:'Mesma base salva pela curadoria neste navegador'} · ${data.provas.length} provas` : 'Nenhuma base de provas carregada · Comece na tela Fazer curadoria';
   $('content').innerHTML = ({visao:overview,provas:()=>metrics()+`<article class="card"><div class="card-head"><h2>Base de provas</h2><span class="pill neutral">${selected().length} provas</span></div>${provaTable()}</article>`,incidencia:incidenceView,auditoria:auditView,fluxo:workflow})[state.view]();
   if(state.view==='fluxo'&&local) pollJob();
 }
@@ -107,6 +108,8 @@ $('content').addEventListener('click',e=>{const b=e.target.closest('button');if(
 $('content').addEventListener('change',e=>{const id=e.target.id;if(id==='action')return actionFields();if(id==='area')state.area=e.target.value;else if(id==='search')state.search=e.target.value;else if(id==='recency')state.recency=e.target.checked;else if(id==='partial')state.includePartial=e.target.checked;else if(id==='audit-prova')state.prova=e.target.value;else if(id==='audit-status')state.status=e.target.value;else return;render();});
 $('content').addEventListener('submit',async e=>{if(e.target.id!=='job-form')return;e.preventDefault();const form=e.target,button=form.querySelector('button[type=submit]');button.disabled=true;try{const f=new FormData(form);const payload=Object.fromEntries(f);payload.esperado=f.get('esperado')?Number(f.get('esperado')):null;payload.confirmar_existente=f.has('confirmar_existente');const r=await fetch('/api/job',{method:'POST',headers:{'Content-Type':'application/json','X-Curadoria-Token':local.token},body:JSON.stringify(payload)});const result=await r.json();if(!r.ok)throw Error(result.erro||'Falha ao iniciar.');notice('Etapa iniciada. Acompanhe o log abaixo.');if(!jobTimer)jobTimer=setInterval(pollJob,2000);await pollJob();}catch(err){notice(err.message,true);}finally{if(button.isConnected)button.disabled=false;}});
 filters();render();
+try{data=validate(await window.lerBaseCuradoria());filters();render();}catch(e){notice(e.message,true);}
+addEventListener('curadoria-salvou',async()=>{try{data=validate(await window.lerBaseCuradoria());filters();render();}catch(e){notice(e.message,true);}});
 if(location.hostname==='127.0.0.1'){
   try{const r=await fetch('/api/session',{cache:'no-store'});if(r.ok){local=await r.json();$('mode').textContent='Processamento local';$('refresh').hidden=false;await loadLocal();const j=await(await fetch('/api/job')).json();if(j.estado==='executando'&&!jobTimer)jobTimer=setInterval(pollJob,2000);}}catch(e){notice('O painel local não respondeu. '+e.message,true);}
 }

@@ -60,64 +60,51 @@ Se o consenso Sol + Terra der 90% ou mais, o par está aprovado.
 ## Trocar de modelo
 
 Os nomes dos modelos ficam em `config.py` (padrão) e em `config_local.json` (seu).
-A OpenAI anunciou que o GPT-5.6 Sol e o Terra saem do Codex em 23/12/2026: quando
-isso acontecer, troque o campo `modelo` e rode um piloto novo antes de usar o par.
+O fluxo atual usa GPT-6.2 Sol e GPT-6.1 Terra. A disponibilidade depende da conta. Se trocar a versão de qualquer modelo, rode um piloto novo antes de usar o par.
 
-## Painel web (ChatGPT e computador)
+## Curadoria pelo site — fluxo completo
 
-O novo painel tem visão geral, progresso por prova, ranking com filtros de banca,
-ano e área, auditoria por questão e exportação CSV. O artefato original do Claude
-continua preservado em `referencia/`, sem alterações.
+A tela principal usa o código original da referência do Claude, adaptado para Sol e Terra. As cinco etapas estão na mesma interface: **PDF → texto → questões → classificação → conciliação → resultado**. O visual verde, a navegação, a visão geral e a incidência usam a mesma base.
 
-**Para processar no computador**, depois da instalação e configuração acima:
+### Instalação no Windows
 
-```
-python servidor.py
-```
+1. Instale Python 3.12+ com Add Python to PATH e Node.js LTS.
+2. Baixe esta versão do repositório (branch codex/painel-curadoria-web) e extraia o ZIP.
+3. Dê dois cliques em **INSTALAR.cmd**. Ele cria um ambiente Python isolado, instala dependências, instala o Codex se necessário e abre o login. Faça login com sua conta ChatGPT.
+4. Abra **INICIAR-PAINEL.cmd**. Ele inicia o programa local e abre o site conectado. Mantenha a janela aberta. Se o navegador solicitar, permita acesso deste site à rede local.
+5. Em **Como usar**, preencha seu nome e o caminho da pasta compartilhada Curadoria de incidência do Google Drive para computador. Se deixar vazio, será criada uma pasta local separada dentro de trabalho; ela não é sincronizada com o Drive.
 
-Ele abre apenas em `127.0.0.1`, reúne os botões dos scripts e usa o Drive para
-computador configurado por cada pessoa. Extração pede o caminho completo do PDF.
-Antes da classificação, exige a quantidade indicada no caderno e verifica a
-sequência das questões. Se já houver classificações, exige confirmação explícita.
-No desempate, abre a página original; somente a pessoa registra suas decisões.
-O OCR continua pelo fluxo externo com `ocrmypdf`; não está embutido no painel.
+Se o navegador bloquear a ligação local, abra **INICIAR-LOCAL.cmd**. É a mesma interface e o mesmo fluxo, servidos em 127.0.0.1. Pela linha de comando, use python ponte.py (site hospedado) ou python ponte.py --local. python servidor.py também abre o fluxo novo.
 
-**Na versão hospedada**, o painel é de consulta. Para levar os resultados até ele:
+A versão publicada é privada: https://curadoria-incidencia-residencia.expertprawn34.chatgpt.site . O acesso do Leo ao repositório ou ao Drive não concede acesso automático ao site.
 
-```
-python exportar_site.py --saida trabalho/painel-01.json
-```
+### Uso
 
-Abra esse JSON pelo botão **Importar resultados**. Os dados ficam na memória do
-navegador e precisam ser importados novamente ao recarregar a página. Não há envio
-do JSON ao servidor, sincronização automática, escrita no Drive ou execução do
-Codex pelo site hospedado. Cada exportação exige um nome novo para preservar a
-anterior. `--incluir-textos` inclui os enunciados; por padrão, eles são omitidos.
-Não coloque exportações, PDFs nem `config_local.json` no GitHub.
+1. Escolha ou solte o PDF. O PDF.js do código original lê o arquivo na página.
+2. Confira e, se necessário, corrija o texto. Rascunhos e PDF são salvos em IndexedDB; quando há conexão, o rascunho também é salvo no computador.
+3. Separe as questões e informe a quantidade do caderno. O botão só libera a classificação se a contagem e todos os números de 1 até a quantidade esperada conferirem. Não substitui silenciosamente uma prova existente.
+4. Clique em **Classificar com Sol e Terra**. O programa local chama somente classificar.py, com **gpt-6.2-sol** e **gpt-6.1-terra** em sessões e diretórios independentes. Respostas e saídas brutas são salvas por lote. Retomar envia somente as questões ainda sem resposta. Não troca modelos automaticamente.
+5. Faça a conciliação na própria página. 1 e 2 aceitam as sugestões, a busca usa o catálogo oficial, e Enter salva e avança. Cada decisão é gravada no computador com histórico e identificador contra duplicação. Se a gravação remota falhar, a decisão fica pendente no navegador e a página não informa sucesso nem avança.
+6. Clique em **Concluir conciliação e ver resultado**. Pendências bloqueiam a conclusão. Consensos não precisam de uma decisão humana adicional. O motor gera os CSVs na pasta configurada; a página mostra ranking, áreas, acerto auditado e divergências. Visão geral e Incidência leem a mesma base do navegador.
 
-Conectar o Drive no ChatGPT não conecta automaticamente o site. A integração
-hospedada por visitante depende da elegibilidade dos conectores da plataforma e
-ainda não foi implementada. A publicação inicial é privada; compartilhar o link
-não concede acesso automaticamente ao Leo.
+Para PDF escaneado, instale Tesseract com o idioma Português e adicione-o ao PATH. O botão **Fazer OCR local** transcreve as páginas sem texto, uma por vez. OCR não usa nem substitui as duas classificações do Codex. Esse componente é opcional para PDFs que já têm texto.
 
-O ranking usa os pesos do `config_local.json`. Por padrão: principal 1,
-secundário 0,5, decaimento 0,85 por ano, dentro de cada banca. O recorte de banca e
-ano define o referencial de recência; filtros de área/busca mantêm o denominador
-desse recorte. É possível excluir provas parciais. Pendências não pontuam;
-conflitos entre revisores são sinalizados e a decisão mais recente é exibida,
-como no motor existente. Acerto do consenso e taxa de concordância são medidas
-diferentes. O cartão USP-SP 2027 referencia o relatório original, sem representar
-uma validação do par configurado por outro usuário.
+### Persistência e acesso
 
-O piloto agora rejeita gabarito ou classificações incompletos, em vez de aprovar
-um par usando somente a parte disponível.
+O navegador salva o andamento no dispositivo. A pasta configurada guarda textos confirmados, classificações das IAs, decisões humanas e resultados no formato já usado pelos scripts. PDFs enviados à ponte e rascunhos ficam em trabalho/, sem apagar originais. Para compartilhar arquivos entre computadores, use a mesma pasta sincronizada do Google Drive. Não limpe o armazenamento do navegador antes de salvar nos arquivos ou baixar uma cópia.
 
-Verificações com dados sintéticos, sem chamar modelos ou acessar o Drive:
+A ligação local aceita somente a origem publicada deste site e a própria página local, com token de sessão, sem comandos livres. Não exponha a porta 8766 à rede. O token é passado no fragmento da URL e retirado pela página; não entra no servidor de hospedagem. O site não precisa de chave de API OpenAI. Codex usa a autenticação e a disponibilidade de modelos da conta de quem executa.
 
-```
-python -m unittest discover -s tests -v
-node --test tests/core.test.mjs
-```
+O catálogo oficial temas.csv não é alterado. O arquivo referencia/site_curadoria_claude.html continua intacto como fonte de visual e comportamento. scripts/gerar-interface.mjs gera a interface adaptada; edite ui/fluxo.js e os estilos correspondentes para mudar o fluxo.
+
+### Verificações
+
+- python -m unittest discover -s tests -v
+- node --test tests/core.test.mjs
+- node scripts/gerar-interface.mjs
+- node --check dist/curadoria.js
+
+O piloto exige gabarito e classificações completos. Um novo par ainda precisa de piloto contra o gabarito humano; o teste técnico com questões sintéticas não valida a precisão médica dos modelos.
 
 ## Arquivos do motor
 

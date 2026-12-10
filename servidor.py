@@ -182,4 +182,5 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    from ponte import main as fluxo_principal
+    fluxo_principal()

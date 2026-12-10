@@ -8,6 +8,18 @@ compartilhada entre Guilherme e Leo.
 
 Fale com a pessoa em português, de forma curta e direta.
 
+## Interface de curadoria
+
+O site usa o fluxo original em cinco etapas; `ponte.py` conecta a página ao Codex e
+à pasta configurada. Abra com `INICIAR-PAINEL.cmd` ou `python ponte.py`. A alternativa
+`INICIAR-LOCAL.cmd` serve a mesma interface em 127.0.0.1. O par do fluxo é Sol e Terra.
+`ui/fluxo.js` e `scripts/gerar-interface.mjs` adaptam a referência sem modificá-la.
+O catálogo `temas.csv` permanece oficial. A identidade visual é a verde compartilhada.
+As decisões da rota `/api/v2/revisao` são exclusivas de cliques humanos: o agente não
+deve chamar essa rota nem escolher temas para testar. Use validação isolada com dados
+sintéticos, sem registrar decisões em arquivos reais. Não confunda teste técnico
+do fluxo com validação da precisão médica; o novo par exige piloto completo.
+
 ## Regras que você nunca quebra
 
 1. **Você não decide desempates.** Nunca escolha temas por conta própria, nunca escreva
@@ -86,3 +98,4 @@ Se `extrair.py` disser que o PDF é escaneado:
 | `2 - Classificações das IAs/<prova>/` | `<Modelo>.jsonl`, `par.json`, `respostas_brutas/` | `classificar.py` |
 | `3 - Desempates` | `<prova>__<pessoa>.jsonl` | página de desempate |
 | `4 - Resultados` | CSVs por prova, `incidencia_geral.csv`, relatórios de piloto | `resultados.py`, `piloto.py` |
+

@@ -23,6 +23,8 @@ import shutil
 import subprocess
 import sys
 import threading
+import tempfile
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 
 import config
@@ -62,10 +64,16 @@ QUESTÕES
 
 def comando(cfg: dict, m: dict) -> list[str]:
     modelo = [p.replace("{modelo}", m["modelo"]) for p in cfg["motores"][m["motor"]]]
-    exe = shutil.which(modelo[0])
+    exe = (shutil.which('codex.exe') if modelo[0] == 'codex' else None) or shutil.which(modelo[0])
     if not exe:
         sys.exit(f"Não achei o programa '{modelo[0]}' (motor {m['motor']}). Instale e faça login, "
                  "ou use --manual.")
+    if Path(exe).suffix.lower() == '.cmd' and modelo[0] == 'codex':
+        js = Path(exe).parent / 'node_modules' / '@openai' / 'codex' / 'bin' / 'codex.js'
+        node = shutil.which('node')
+        if node and js.is_file():
+            return [node, str(js)] + modelo[1:]
+        sys.exit('Não encontrei o executável do Codex. Reinstale com npm install -g @openai/codex.')
     return [exe] + modelo[1:]
 
 
@@ -110,9 +118,13 @@ def rodar_modelo(cfg, prova, m, questoes, temas) -> int:
             with TRAVA:
                 print(f"[{m['rotulo']}] questões {rotulo_lote} (tentativa {tentativa})...", flush=True)
             try:
-                proc = subprocess.run(cmd, input=prompt_lote(lote, temas).encode("utf-8"),
-                                      capture_output=True, timeout=cfg["tempo_limite_lote_s"], cwd=config.RAIZ)
-                saida = proc.stdout.decode("utf-8", errors="replace")
+                # Sessão e diretório novos: o modelo não recebe os arquivos da outra IA.
+                with tempfile.TemporaryDirectory(prefix='curadoria-modelo-') as isolado:
+                    mensagem = Path(isolado) / 'resposta.txt'
+                    efetivo = cmd[:-1] + ['-o', str(mensagem), '-'] if m['motor'] == 'codex' else cmd
+                    proc = subprocess.run(efetivo, input=prompt_lote(lote, temas).encode("utf-8"),
+                                          capture_output=True, timeout=cfg["tempo_limite_lote_s"], cwd=isolado)
+                    saida = mensagem.read_text(encoding='utf-8') if mensagem.exists() else proc.stdout.decode("utf-8", errors="replace")
                 erro = proc.stderr.decode("utf-8", errors="replace")
             except subprocess.TimeoutExpired:
                 saida, erro, proc = "", "tempo esgotado", None
@@ -215,3 +227,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
