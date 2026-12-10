@@ -1,0 +1,182 @@
+﻿codigo;area;tema
+CIR-01;Cirurgia Geral;Abdome Agudo Inflamatório
+CIR-02;Cirurgia Geral;Abdome Agudo Isquêmico
+CIR-03;Cirurgia Geral;Abdome Agudo Obstrutivo
+CIR-04;Cirurgia Geral;Abdome Agudo Perfurativo
+CIR-05;Cirurgia Geral;Doença Arterial Periférica
+CIR-06;Cirurgia Geral;Cirurgia Cardíaca
+CIR-07;Cirurgia Geral;Tumores Cabeça e Pescoço
+CIR-08;Cirurgia Geral;Outras Afecções Cirúrgicas de Cabeça e Pescoço
+CIR-09;Cirurgia Geral;Cirurgia da Obesidade
+CIR-10;Cirurgia Geral;Cólon e Reto na Cirurgia
+CIR-11;Cirurgia Geral;Tumores do Aparelho Digestivo
+CIR-12;Cirurgia Geral;Anestesia
+CIR-13;Cirurgia Geral;Cuidados e Complicações Pós-Operatórias
+CIR-14;Cirurgia Geral;Cuidados Pré-operatórios
+CIR-15;Cirurgia Geral;Feridas, Enxertos e Retalhos
+CIR-16;Cirurgia Geral;Técnica Operatória
+CIR-17;Cirurgia Geral;Hérnias
+CIR-18;Cirurgia Geral;Tumores de Partes Moles
+CIR-19;Cirurgia Geral;Cirurgia Pediátrica
+CIR-20;Cirurgia Geral;Cirurgia Torácica
+CIR-21;Cirurgia Geral;Tumores Pulmonares e Do Mediastino
+CIR-22;Cirurgia Geral;Aneurismas
+CIR-23;Cirurgia Geral;Doenças Venosas
+CIR-24;Cirurgia Geral;Estenose de Carótidas
+CIR-25;Cirurgia Geral;Tumores Dermatológicos
+CIR-26;Cirurgia Geral;Afecções Pancreáticas
+CIR-27;Cirurgia Geral;Doença Inflamatória Intestinal
+CIR-28;Cirurgia Geral;Hemorragia Digestiva
+CIR-29;Cirurgia Geral;Síndrome Disfágica
+CIR-30;Cirurgia Geral;Síndrome Dispéptica
+CIR-31;Cirurgia Geral;Polipose Intestinal
+CIR-32;Cirurgia Geral;Afecções Benignas das Vias Biliares
+CIR-33;Cirurgia Geral;Oftalmologia
+CIR-34;Cirurgia Geral;Fraturas Ósseas
+CIR-35;Cirurgia Geral;Luxações / Lesões Ligamentares
+CIR-36;Cirurgia Geral;Ortopedia Pediátrica
+CIR-37;Cirurgia Geral;Tendinites / Tenossinovites / Fasceítes e Bursites
+CIR-38;Cirurgia Geral;Tumores Ortopédicos
+CIR-39;Cirurgia Geral;Abordagem Inicial (xABCDE)
+CIR-40;Cirurgia Geral;Queimaduras
+CIR-41;Cirurgia Geral;Trauma Abdominal
+CIR-42;Cirurgia Geral;Trauma Cranioencefálico (TCE)
+CIR-43;Cirurgia Geral;Trauma de Face e Pescoço
+CIR-44;Cirurgia Geral;Trauma Torácico
+CIR-45;Cirurgia Geral;Trauma da Coluna Vertebral (TRM)
+CIR-46;Cirurgia Geral;Trauma de Membros e Extremidades
+CIR-47;Cirurgia Geral;Afecções Urológicas Benignas
+CIR-48;Cirurgia Geral;Tumores Urológicos
+CM-01;Clínica Médica;Infecção do Trato Urinário
+CM-02;Clínica Médica;Parasitoses
+CM-03;Clínica Médica;Arritmias, Síncope e PCR
+CM-04;Clínica Médica;Hipertensão Arterial Sistêmica
+CM-05;Clínica Médica;Insuficiência Cardíaca
+CM-06;Clínica Médica;Síndrome Coronariana e Diagnósticos Diferenciais
+CM-07;Clínica Médica;Valvopatias e Cardiomiopatias
+CM-08;Clínica Médica;Doenças Infectoparasitárias com Acometimento Dermatológico
+CM-09;Clínica Médica;Farmacodermias e Dermatoses
+CM-10;Clínica Médica;Diabetes
+CM-11;Clínica Médica;Paratireoides, Suprarrenal e Outras Síndromes Endócrinas
+CM-12;Clínica Médica;Síndrome Metabólica e Dislipidemia
+CM-13;Clínica Médica;Tireoide
+CM-14;Clínica Médica;Geriatria e Demências
+CM-15;Clínica Médica;Cirrose, Insuficiência Hepática e Complicações
+CM-16;Clínica Médica;Hepatites e Doenças do Metabolismo da Bilirrubina
+CM-17;Clínica Médica;Afecções Benignas das Vias Biliares
+CM-18;Clínica Médica;Endocardite e Infecção de Corrente Sanguínea
+CM-19;Clínica Médica;HIV e AIDS no Adulto Não Gestante
+CM-20;Clínica Médica;Infecções do Sistema Nervoso Central
+CM-21;Clínica Médica;Pneumonias e Síndromes Gripais
+CM-22;Clínica Médica;Síndromes Febris
+CM-23;Clínica Médica;Tuberculose
+CM-24;Clínica Médica;Infecções Fúngicas
+CM-25;Clínica Médica;Distúrbios Hidroeletrolíticos e Acidobásicos
+CM-26;Clínica Médica;Glomerulopatias e Tubulopatias
+CM-27;Clínica Médica;Insuficiência Renal
+CM-28;Clínica Médica;AVC
+CM-29;Clínica Médica;Cefaleias
+CM-30;Clínica Médica;Síndromes Neurológicas e Fraqueza Muscular
+CM-31;Clínica Médica;Tumores do SNC
+CM-32;Clínica Médica;Anemias e Hemoglobinopatias
+CM-33;Clínica Médica;Distúrbios da Hemostasia, Desordens Trombóticas e Transfusão de Hemocomponentes
+CM-34;Clínica Médica;Onco-Hematologia
+CM-35;Clínica Médica;Vertigens
+CM-36;Clínica Médica;Distúrbios Obstrutivos
+CM-37;Clínica Médica;Embolia Pulmonar e Hipertensão Pulmonar
+CM-38;Clínica Médica;Doenças Pulmonares Intersticiais
+CM-39;Clínica Médica;Abuso de Álcool, Tabaco e Outras Substâncias
+CM-40;Clínica Médica;Transtornos Mentais
+CM-41;Clínica Médica;Artrites e Diagnósticos Diferenciais
+CM-42;Clínica Médica;Colagenoses e Miopatias
+CM-43;Clínica Médica;Vasculites
+CM-44;Clínica Médica;Pneumointensivismo
+CM-45;Clínica Médica;Sepse, Choque Séptico e Outros tipos de Choque
+CM-46;Clínica Médica;Intoxicações Exógenas e Acidentes por Animais Peçonhentos
+CM-47;Clínica Médica;Tumores Urológicos
+GO-01;Ginecologia e Obstetrícia;Rastreamento do Câncer de Colo Uterino
+GO-02;Ginecologia e Obstetrícia;Pré-Natal
+GO-03;Ginecologia e Obstetrícia;Tumores do colo uterino
+GO-04;Ginecologia e Obstetrícia;Doenças do Corpo Uterino e Endométrio
+GO-05;Ginecologia e Obstetrícia;Diabetes mellitus na Gravidez
+GO-06;Ginecologia e Obstetrícia;Síndromes Hipertensivas da Gestação
+GO-07;Ginecologia e Obstetrícia;Hepatites virais, HIV/AIDS e outras infecções na gestação
+GO-08;Ginecologia e Obstetrícia;Outras doenças na gestação
+GO-09;Ginecologia e Obstetrícia;Amenorreias e Síndrome dos Ovários Policísticos
+GO-10;Ginecologia e Obstetrícia;Ciclo Menstrual
+GO-11;Ginecologia e Obstetrícia;Climatério
+GO-12;Ginecologia e Obstetrícia;Contracepção
+GO-13;Ginecologia e Obstetrícia;Anatomia Pélvica
+GO-14;Ginecologia e Obstetrícia;Dor pélvica crônica
+GO-15;Ginecologia e Obstetrícia;Doença Inflamatória Pélvica e Violência Sexual
+GO-16;Ginecologia e Obstetrícia;Vulvovaginites
+GO-17;Ginecologia e Obstetrícia;Infertilidade Conjugal
+GO-18;Ginecologia e Obstetrícia;Doenças Benignas da Mama
+GO-19;Ginecologia e Obstetrícia;Tumores Malignos da Mama
+GO-20;Ginecologia e Obstetrícia;Medicina Fetal
+GO-21;Ginecologia e Obstetrícia;Tumores dos Ovários
+GO-22;Ginecologia e Obstetrícia;Assistência ao Parto
+GO-23;Ginecologia e Obstetrícia;Estática fetal, pelve e mecanismo de parto
+GO-24;Ginecologia e Obstetrícia;Rotura Prematura de Membranas Ovulares e Infecção Ovular
+GO-25;Ginecologia e Obstetrícia;Trabalho de parto prematuro
+GO-26;Ginecologia e Obstetrícia;Puerpério
+GO-27;Ginecologia e Obstetrícia;Sangramento da Primeira Metade da Gestação
+GO-28;Ginecologia e Obstetrícia;Sangramento da Segunda Metade da Gestação
+GO-29;Ginecologia e Obstetrícia;PALM-COEIN
+GO-30;Ginecologia e Obstetrícia;Conceitos em sexualidade
+GO-31;Ginecologia e Obstetrícia;Disfunções Sexuais
+GO-32;Ginecologia e Obstetrícia;Sofrimento Fetal
+GO-33;Ginecologia e Obstetrícia;Úlceras genitais
+GO-34;Ginecologia e Obstetrícia;Incontinência urinária e Prolapsos de Órgãos Pélvicos
+GO-35;Ginecologia e Obstetrícia;Fístulas
+GO-36;Ginecologia e Obstetrícia;Patologias da Vulva e Vagina
+GO-37;Ginecologia e Obstetrícia;Morte materna
+PED-01;Pediatria;Desordens do Sistema Imune
+PED-02;Pediatria;Arritmias, Síncope e PCR
+PED-03;Pediatria;Cardiopatias Congênitas
+PED-04;Pediatria;Diabetes
+PED-05;Pediatria;Constipação Intestinal
+PED-06;Pediatria;Parasitoses
+PED-07;Pediatria;Síndromes Diarreicas e Disabsortivas
+PED-08;Pediatria;Desordens Genéticas e Erros Inatos do Metabolismo
+PED-09;Pediatria;Doenças Exantemáticas
+PED-10;Pediatria;Imunizações
+PED-11;Pediatria;Infecção do Trato Urinário (ITU)
+PED-12;Pediatria;Pneumonias e Síndromes Gripais
+PED-13;Pediatria;Síndromes Febris
+PED-14;Pediatria;Glomerulopatias e Tubulopatias
+PED-15;Pediatria;Alojamento Conjunto e Testes de Triagem Neonatal
+PED-16;Pediatria;Período Neonatal: Doenças do Metabolismo
+PED-17;Pediatria;Período Neonatal: Doenças Hematológicas
+PED-18;Pediatria;Período Neonatal: Doenças Infecciosas
+PED-19;Pediatria;Período Neonatal: Doenças Respiratórias
+PED-20;Pediatria;Período Neonatal: Doenças Neurológicas e Sensoriais
+PED-21;Pediatria;Sala de Parto
+PED-22;Pediatria;Epilepsia e Síndromes Convulsivas
+PED-23;Pediatria;Distúrbios Carenciais
+PED-24;Pediatria;Nutrição na Pediatria
+PED-25;Pediatria;Anemias e Hemoglobinopatias
+PED-26;Pediatria;Nariz, Ouvido e Laringe
+PED-27;Pediatria;Distúrbios Obstrutivos
+PED-28;Pediatria;Avaliação e Transtornos do Comportamento na Infância e Adolescência
+PED-29;Pediatria;Crescimento e Desenvolvimento na Infância e Adolescência
+PED-30;Pediatria;Vasculites
+PED-31;Pediatria;Distúrbios Estaturais e Puberais
+PED-32;Pediatria;Segurança e Violência na Infância
+PED-33;Pediatria;Sepse, Choque Séptico e Outros tipos de Choque
+PREV-01;Medicina Preventiva e Social;Ética médica, Bioética e Documentação
+PREV-02;Medicina Preventiva e Social;Estudos Epidemiológicos (Análise Estatística e Aplicação)
+PREV-03;Medicina Preventiva e Social;Estudos Epidemiológicos (Classificação)
+PREV-04;Medicina Preventiva e Social;Perfis e Indicadores Demográficos
+PREV-05;Medicina Preventiva e Social;Indicadores de Morbimortalidade
+PREV-06;Medicina Preventiva e Social;Níveis de Prevenção
+PREV-07;Medicina Preventiva e Social;Aspectos Históricos do SUS
+PREV-08;Medicina Preventiva e Social;A Evolução do SUS
+PREV-09;Medicina Preventiva e Social;Atenção Primária à Saúde
+PREV-10;Medicina Preventiva e Social;Estatística de Testes Diagnósticos
+PREV-11;Medicina Preventiva e Social;Notificação
+PREV-12;Medicina Preventiva e Social;Vigilância em Saúde do Trabalhador
+PREV-13;Medicina Preventiva e Social;Epidemias, Endemias e Pandemias
+RAD-01;Radiologia e Diagnóstico por Imagem;Radiografia - Conceitos Básicos
+RAD-02;Radiologia e Diagnóstico por Imagem;Tomografia e Ressonância - Conceitos Básicos
+RAD-03;Radiologia e Diagnóstico por Imagem;USG - Conceitos Básicos

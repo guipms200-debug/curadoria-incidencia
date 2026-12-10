@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desempate</title>
+<style>
+:root{--bg:#fff;--fg:#14171f;--mut:#5d6472;--lin:#e3e6ec;--sup:#f5f7fa;--acc:#2456e8;--acc2:#e8eefd;--ok:#178a4c;--okb:#e6f5ec;--am:#b86e00;--amb:#fdf3e1;--er:#c4322b;--erb:#fbe9e8}
+@media (prefers-color-scheme:dark){:root{--bg:#121418;--fg:#eceef2;--mut:#9aa1ad;--lin:#2a2e36;--sup:#1a1d23;--acc:#6b8dff;--acc2:#1d2640;--ok:#4cc985;--okb:#143022;--am:#f0a640;--amb:#33270f;--er:#ff6b63;--erb:#3a1a18}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--lin);padding:12px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+h1{font-size:18px;margin:0;font-weight:800;letter-spacing:-.01em}
+.mut{color:var(--mut)}
+.barra{flex:1;min-width:140px;height:6px;background:var(--sup);border-radius:9px;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--acc);width:0}
+button{font:inherit;cursor:pointer;border:1px solid var(--lin);background:var(--bg);color:var(--fg);border-radius:8px;padding:7px 12px}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.sel{background:var(--acc2);border-color:var(--acc)}
+main{display:grid;grid-template-columns:260px 1fr;gap:20px;padding:16px 20px;max-width:1300px;margin:0 auto}
+@media (max-width:820px){main{grid-template-columns:1fr}}
+.mapa{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:5px;align-content:start}
+.cel{height:32px;border-radius:6px;border:1px solid var(--lin);display:grid;place-items:center;font-size:12px;cursor:pointer;background:var(--bg)}
+.cel.auto{color:var(--ok)}
+.cel.revisar{background:var(--amb);border-color:var(--am);color:var(--am);font-weight:700}
+.cel.pendente{background:var(--sup);color:var(--mut)}
+.cel.feito{background:var(--okb);border-color:var(--ok);color:var(--ok);font-weight:700}
+.cel.desc{background:var(--erb);border-color:var(--er);color:var(--er)}
+.cel.atual{outline:2px solid var(--acc);outline-offset:1px}
+.cel.oculta{opacity:.25}
+.leg{font-size:12px;margin-top:10px;display:grid;gap:4px}
+.leg b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.card{border:1px solid var(--lin);border-radius:12px;padding:18px}
+.qt{display:flex;gap:10px;align-items:baseline;margin-bottom:8px}
+.qt h2{margin:0;font-size:20px}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--sup);color:var(--mut)}
+.tag.am{background:var(--amb);color:var(--am)}.tag.ok{background:var(--okb);color:var(--ok)}.tag.er{background:var(--erb);color:var(--er)}
+.texto{white-space:pre-wrap;background:var(--sup);border-radius:8px;padding:12px 14px;max-height:42vh;overflow:auto;font-size:14px}
+.sug{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+@media (max-width:600px){.sug{grid-template-columns:1fr}}
+.sug button{text-align:left;padding:10px 12px}
+.sug small{display:block;color:var(--mut)}
+.k{display:inline-block;min-width:20px;text-align:center;font-size:12px;font-weight:700;border:1px solid var(--lin);border-radius:5px;margin-right:6px;padding:0 4px}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.slot{border:1px dashed var(--lin);border-radius:8px;padding:8px 10px;min-height:56px;cursor:pointer}
+.slot.ativo{border:2px solid var(--acc)}
+.slot .rot{font-size:12px;color:var(--mut)}
+.chip{display:inline-flex;gap:6px;align-items:center;background:var(--acc2);border-radius:6px;padding:2px 8px;margin-top:2px}
+.chip x{cursor:pointer;color:var(--mut);font-weight:700}
+.busca{position:relative;margin-top:10px}
+.busca input{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--lin);border-radius:8px;background:var(--bg);color:var(--fg)}
+.lista{position:absolute;left:0;right:0;top:100%;z-index:4;background:var(--bg);border:1px solid var(--lin);border-radius:8px;margin-top:4px;box-shadow:0 8px 24px #0002;max-height:320px;overflow:auto}
+.lista div{padding:7px 12px;cursor:pointer}
+.lista div.on,.lista div:hover{background:var(--acc2)}
+.lista small{color:var(--mut)}
+.acoes{display:flex;gap:10px;justify-content:space-between;margin-top:14px;flex-wrap:wrap}
+.aviso{margin-top:10px;font-size:13px}
+.dica{font-size:12px;color:var(--mut);margin-top:12px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="tit">Desempate</h1>
+  <span id="prog" class="mut"></span>
+  <div class="barra"><i id="pbar"></i></div>
+  <button id="f-div">Só divergências</button>
+  <button id="f-todas">Todas</button>
+  <button id="f-nao">Só não decididas</button>
+  <button id="fim" class="pri">Terminei</button>
+</header>
+<main>
+  <aside>
+    <div id="mapa" class="mapa"></div>
+    <div class="leg mut">
+      <span><b style="background:var(--amb);border:1px solid var(--am)"></b>divergência, falta decidir</span>
+      <span><b style="background:var(--okb);border:1px solid var(--ok)"></b>decidida por alguém</span>
+      <span><b style="border:1px solid var(--lin)"></b>as duas IAs concordaram</span>
+      <span><b style="background:var(--erb);border:1px solid var(--er)"></b>descartada</span>
+    </div>
+  </aside>
+  <section class="card" id="card">
+    <div class="qt"><h2 id="q-n"></h2><span id="q-tags"></span></div>
+    <div class="texto" id="q-texto"></div>
+    <div class="sug">
+      <button id="s1"></button>
+      <button id="s2"></button>
+    </div>
+    <div class="slots">
+      <div class="slot" id="slot-p"><div class="rot">Tema principal</div><div id="v-p"></div></div>
+      <div class="slot" id="slot-s"><div class="rot">Tema secundário (opcional)</div><div id="v-s"></div></div>
+    </div>
+    <div class="busca">
+      <input id="busca" placeholder="Digite para buscar um tema (ex.: pu → Puerpério)" autocomplete="off">
+      <div id="lista" class="lista hide"></div>
+    </div>
+    <div class="acoes">
+      <button id="desc">Nenhum tema da lista serve</button>
+      <span>
+        <button id="ant">← Anterior</button>
+        <button id="salvar" class="pri">Salvar e próxima (Enter)</button>
+      </span>
+    </div>
+    <div id="aviso" class="aviso"></div>
+    <div class="dica">Atalhos: <span class="k">1</span><span class="k">2</span> aceitar sugestão · <span class="k">Enter</span> salvar · <span class="k">←</span><span class="k">→</span> navegar · <span class="k">/</span> buscar</div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+let D, temas = new Map(), filtro = 'div', idx = 0, dec = {p: null, s: null}, slot = 'p', achados = [], sel = 0;
+const tira = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const txt = (el, s) => { el.textContent = s; return el; };
+const nomeT = c => c && temas.has(c) ? `${c} · ${temas.get(c).tema}` : (c || '—');
+
+async function carregar(){
+  D = await (await fetch('/api/dados')).json();
+  D.temas.forEach(([c, a, t]) => temas.set(c, {area: a, tema: t, chave: tira(`${c} ${a} ${t}`)}));
+  filtro = D.tudo ? 'todas' : 'div';
+  txt($('#tit'), `Desempate · ${D.prova}`);
+  idx = 0; const l = visiveis(); const i = l.findIndex(q => !rev(q)); idx = i >= 0 ? i : 0;
+  render();
+}
+const rev = q => D.revisoes[String(q.numero)];
+function visiveis(){
+  return D.questoes.filter(q =>
+    filtro === 'todas' ? true :
+    filtro === 'nao' ? (q.status !== 'auto' || D.tudo) && !rev(q) :
+    q.status !== 'auto');
+}
+function classe(q){
+  const r = rev(q);
+  if (r) return r.descartar ? 'desc' : 'feito';
+  return q.status;
+}
+function render(){
+  const l = visiveis();
+  if (idx >= l.length) idx = Math.max(0, l.length - 1);
+  const q = l[idx];
+  for (const [id, f] of [['#f-div','div'],['#f-todas','todas'],['#f-nao','nao']]) $(id).classList.toggle('sel', filtro === f);
+  const alvo = D.questoes.filter(x => D.tudo || x.status !== 'auto');
+  const feitas = alvo.filter(rev).length;
+  txt($('#prog'), `${feitas} de ${alvo.length} decididas`);
+  $('#pbar').style.width = alvo.length ? (100 * feitas / alvo.length) + '%' : '100%';
+  const mapa = $('#mapa'); mapa.textContent = '';
+  const vis = new Set(l.map(x => x.numero));
+  for (const x of D.questoes){
+    const c = document.createElement('div');
+    c.className = `cel ${classe(x)}${q && x.numero === q.numero ? ' atual' : ''}${vis.has(x.numero) ? '' : ' oculta'}`;
+    c.textContent = x.numero; c.title = x.status;
+    c.onclick = () => { if (!vis.has(x.numero)) filtro = 'todas'; idx = visiveis().findIndex(y => y.numero === x.numero); abrir(); };
+    mapa.appendChild(c);
+  }
+  $('#card').classList.toggle('hide', !q);
+  if (!q){ txt($('#aviso'), ''); return; }
+  txt($('#q-n'), `Questão ${q.numero}`);
+  const tags = $('#q-tags'); tags.textContent = '';
+  const tg = (t, c) => { const s = document.createElement('span'); s.className = 'tag ' + c; s.textContent = t; tags.appendChild(s); tags.append(' '); };
+  if (q.tem_imagem) tg('tem imagem', '');
+  tg(q.status === 'auto' ? 'as duas concordaram' : q.status === 'pendente' ? 'falta resposta de uma IA' : 'divergência', q.status === 'auto' ? 'ok' : 'am');
+  if (D.conflitos.includes(q.numero)) tg('revisores discordaram', 'er');
+  const r = rev(q);
+  if (r) tg(r.descartar ? `descartada por ${r.revisor}` : `decidida por ${r.revisor}`, r.descartar ? 'er' : 'ok');
+  txt($('#q-texto'), q.texto);
+  const [ma, mb] = D.modelos;
+  sugestao($('#s1'), 1, ma, q.a); sugestao($('#s2'), 2, mb, q.b);
+  desenharDec();
+  txt($('#aviso'), '');
+}
+function sugestao(el, k, nome, s){
+  el.textContent = '';
+  const t = document.createElement('div');
+  t.innerHTML = `<span class="k">${k}</span>`; t.append(`${nome}: ${s.p ? nomeT(s.p) : (s.ok ? 'nenhum tema' : 'sem resposta')}`);
+  el.appendChild(t);
+  if (s.p && !s.ok) { const w = document.createElement('small'); w.textContent = 'código fora da lista'; el.appendChild(w); }
+  if (s.s) { const w = document.createElement('small'); w.textContent = '+ ' + nomeT(s.s); el.appendChild(w); }
+  el.disabled = !s.p || !s.ok;
+}
+function abrir(){
+  const q = visiveis()[idx]; if (!q) return render();
+  const r = rev(q);
+  if (r && !r.descartar) dec = {p: r.principal, s: r.secundario};
+  else if (q.status === 'auto') dec = {p: q.a.p, s: q.a.s === q.b.s ? q.a.s : null};
+  else dec = {p: null, s: null};
+  slot = dec.p ? 's' : 'p';
+  $('#busca').value = ''; fecharLista();
+  render();
+}
+function desenharDec(){
+  for (const k of ['p','s']){
+    const v = $('#v-' + k); v.textContent = '';
+    $('#slot-' + k).classList.toggle('ativo', slot === k);
+    if (dec[k]){
+      const c = document.createElement('span'); c.className = 'chip'; c.textContent = nomeT(dec[k]);
+      const x = document.createElement('x'); x.textContent = '×';
+      x.onclick = e => { e.stopPropagation(); dec[k] = null; if (k === 'p') { dec.p = dec.s; dec.s = null; } slot = dec.p ? 's' : 'p'; desenharDec(); };
+      c.appendChild(x); v.appendChild(c);
+    }
+  }
+}
+function aceitar(k){
+  const q = visiveis()[idx]; const s = k === 1 ? q.a : q.b;
+  if (!s.p || !s.ok) return;
+  dec = {p: s.p, s: s.s && temas.has(s.s) ? s.s : null}; slot = 's'; desenharDec();
+}
+function escolher(c){
+  if (slot === 'p' || !dec.p) { dec.p = c; slot = 's'; }
+  else if (c !== dec.p) dec.s = c;
+  $('#busca').value = ''; fecharLista(); desenharDec();
+}
+function buscar(t){
+  const toks = tira(t).split(/\s+/).filter(Boolean);
+  if (!toks.length) return [];
+  const res = [];
+  for (const [c, v] of temas){
+    const palavras = v.chave.split(/[\s\-·,()/]+/);
+    let ok = true, pontos = 0;
+    for (const tk of toks){
+      if (tira(c).startsWith(tk)) pontos += 3;
+      else if (palavras.some(p => p.startsWith(tk))) pontos += 2;
+      else if (v.chave.includes(tk)) pontos += 1;
+      else { ok = false; break; }
+    }
+    if (ok){
+      if (tira(v.tema).startsWith(toks.join(' '))) pontos += 4;   // "pu" -> Puerpério antes de "Tumores Pulmonares"
+      res.push([c, pontos, D.uso[c] || 0]);
+    }
+  }
+  return res.sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 10).map(r => r[0]);
+}
+function mostrarLista(){
+  const l = $('#lista'); l.textContent = '';
+  if (!achados.length){ fecharLista(); return; }
+  achados.forEach((c, i) => {
+    const d = document.createElement('div'); if (i === sel) d.className = 'on';
+    const t = temas.get(c);
+    d.append(`${c} · ${t.tema} `);
+    const sm = document.createElement('small'); sm.textContent = t.area + (D.uso[c] ? ` · usado ${D.uso[c]}×` : ''); d.appendChild(sm);
+    d.onmousedown = e => { e.preventDefault(); escolher(c); };
+    l.appendChild(d);
+  });
+  l.classList.remove('hide');
+}
+function fecharLista(){ achados = []; sel = 0; const l = $('#lista'); if (l) l.classList.add('hide'); }
+async function salvar(descartar){
+  const q = visiveis()[idx]; if (!q) return;
+  if (!descartar && !dec.p){ txt($('#aviso'), 'Escolha o tema principal (1, 2 ou busque).'); return; }
+  const ia = q.status === 'auto' ? q.a.p : null;
+  const r = await fetch('/api/salvar', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({numero: q.numero, principal: dec.p, secundario: dec.s, descartar, modelos: D.modelos, ia: {a: q.a.p, b: q.b.p}})});
+  const j = await r.json();
+  if (!r.ok){ txt($('#aviso'), 'Não salvou: ' + (j.erro || r.status)); return; }
+  D.revisoes[String(q.numero)] = j.registro;
+  D.uso[j.registro.principal] = (D.uso[j.registro.principal] || 0) + 1;
+  const l = visiveis();
+  const pos = l.findIndex(x => x.numero === q.numero);
+  idx = pos >= 0 ? pos + 1 : idx;
+  const prox = l.slice(idx).findIndex(x => !rev(x));
+  if (prox >= 0) idx += prox;
+  if (idx >= l.length) { idx = l.length - 1; txt($('#aviso'), 'Fim da lista. Se acabou, clique em "Terminei".'); }
+  abrir();
+}
+$('#s1').onclick = () => aceitar(1); $('#s2').onclick = () => aceitar(2);
+$('#slot-p').onclick = () => { slot = 'p'; desenharDec(); $('#busca').focus(); };
+$('#slot-s').onclick = () => { slot = 's'; desenharDec(); $('#busca').focus(); };
+$('#salvar').onclick = () => salvar(false);
+$('#desc').onclick = () => salvar(true);
+$('#ant').onclick = () => { idx = Math.max(0, idx - 1); abrir(); };
+$('#f-div').onclick = () => { filtro = 'div'; idx = 0; abrir(); };
+$('#f-todas').onclick = () => { filtro = 'todas'; idx = 0; abrir(); };
+$('#f-nao').onclick = () => { filtro = 'nao'; idx = 0; abrir(); };
+$('#fim').onclick = async () => {
+  await fetch('/api/fim', {method: 'POST'});
+  document.body.innerHTML = '<main style="display:block;padding:40px"><h1>Pronto.</h1><p class="mut">Tudo salvo no Drive. Os resultados desta prova foram gerados em "4 - Resultados". Pode fechar esta aba.</p></main>';
+};
+$('#busca').addEventListener('input', e => { achados = buscar(e.target.value); sel = 0; mostrarLista(); });
+$('#busca').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' && achados.length){ sel = Math.min(sel + 1, achados.length - 1); mostrarLista(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp' && achados.length){ sel = Math.max(sel - 1, 0); mostrarLista(); e.preventDefault(); }
+  else if (e.key === 'Enter'){ e.preventDefault(); if (achados.length) escolher(achados[sel]); else salvar(false); }
+  else if (e.key === 'Escape'){ $('#busca').value = ''; fecharLista(); $('#busca').blur(); }
+});
+$('#busca').addEventListener('blur', () => setTimeout(fecharLista, 100));
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === '1') aceitar(1);
+  else if (e.key === '2') aceitar(2);
+  else if (e.key === 'Enter'){ e.preventDefault(); salvar(false); }
+  else if (e.key === 'ArrowRight'){ idx = Math.min(idx + 1, visiveis().length - 1); abrir(); }
+  else if (e.key === 'ArrowLeft'){ idx = Math.max(0, idx - 1); abrir(); }
+  else if (e.key === '/'){ e.preventDefault(); $('#busca').focus(); }
+});
+carregar().then(abrir);
+</script>
+</body>
+</html>
