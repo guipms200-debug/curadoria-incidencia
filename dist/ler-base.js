@@ -1,6 +1,6 @@
 /* A visão geral e a incidência usam o mesmo andamento persistente da curadoria. */
 window.lerBaseCuradoria=async function(){
-  const s=window.CuradoriaStore;await s.ready;
+  const s=window.CuradoriaStore;await s.ready;if(window.CuradoriaCloud?.enabled)await window.CuradoriaCloud.ready;
   const docs=async name=>(await s.all(name)).map(d=>({key:d.id,...d.data()}));
   const [provas,questoes,respostas,revisoes,temas]=await Promise.all([docs('provas'),docs('questoes'),docs('respostas'),docs('revisoes'),fetch('/catalogo.json').then(r=>r.json())]);
   const mapR=new Map(respostas.map(r=>[r.key,r])),mapV=new Map(revisoes.map(r=>[r.key,r]));

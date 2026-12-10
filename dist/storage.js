@@ -16,20 +16,33 @@
       tx.onerror = tx.onabort = () => reject(tx.error || Error('Não foi possível salvar no navegador.'));
     });
   }
-  async function all(name) {
+  async function rawAll(name) {
     return transaction('readonly', (s, done) => {
       const req = s.getAll(IDBKeyRange.bound(name+'/', name+'/\uffff'));
-      req.onsuccess = () => done(req.result.map(r=>({id:r.id,data:()=>r.value})));
+      req.onsuccess = () => done(req.result.map(r=>({id:r.id,version:r.version||0,data:()=>r.value})));
     });
   }
+  let sharedMode=false;
+  const versions=new Map();
+  const sharedNames=new Set(['provas','questoes','respostas','revisoes','textos']);
+  async function all(name){return rawAll(sharedMode&&sharedNames.has(name)?'shared/'+name:name);}
+  async function notify(name){for(const l of listeners)if(l.name===name)queueMicrotask(()=>l.run());dispatchEvent(new CustomEvent('curadoria-salvou',{detail:{collection:name,shared:sharedMode&&sharedNames.has(name)}}));}
+  async function applyDocument(d){
+    if(!sharedNames.has(d.collection))return;
+    const current=await transaction('readonly',(s,done)=>{const req=s.get('shared/'+d.collection+'/'+d.id);req.onsuccess=()=>done(req.result);});
+    versions.set(d.collection+'/'+d.id,Math.max(current?.version||0,d.version));
+    if(current&&current.version>=d.version)return;
+    await transaction('readwrite',s=>s.put({key:'shared/'+d.collection+'/'+d.id,id:d.id,value:d.value,version:d.version}));
+    await notify(d.collection);
+  }
   async function put(name,id,value) {
+    if(sharedMode&&sharedNames.has(name))throw Error('Esta gravação precisa ser confirmada na base compartilhada.');
     if (!['provas','questoes','respostas','revisoes','textos','rascunhos','originais','preferencias','historico'].includes(name)) throw Error('O catálogo oficial não pode ser alterado.');
     await transaction('readwrite',(s)=>{
       if(name==='revisoes')s.put({key:`historico/${id}~${Date.now()}~${crypto.randomUUID()}`,id,value});
       s.put({key:`${name}/${id}`,id,value});
     });
-    for(const l of listeners)if(l.name===name)queueMicrotask(()=>l.run());
-    dispatchEvent(new CustomEvent('curadoria-salvou',{detail:{collection:name}}));
+    await notify(name);
   }
   function collection(name, filter=null) {
     const read = async()=>({docs:(await all(name)).filter(d=>!filter||d.data()[filter[0]]===filter[1]),metadata:{fromCache:false}});
@@ -48,7 +61,7 @@
   function origin(){return location.hostname==='127.0.0.1'?location.origin:base;}
   async function api(path, body, raw=false) {
     if(!token)throw Error('Abra o programa local para conectar Sol e Terra. Veja Como usar.');
-    const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),path.includes('/ocr')?150000:20000);
+    const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),path.includes('/ocr')?150000:path.includes('/drive')?240000:20000);
     try{
       const r=await fetch(origin()+path,{method:body===undefined?'GET':'POST',headers:{'X-Curadoria-Token':token,...(body===undefined?{}:{'Content-Type':raw?'application/octet-stream':'application/json'})},body:body===undefined?undefined:raw?body:JSON.stringify(body),signal:ctrl.signal,cache:'no-store'});
       const d=await r.json();if(!r.ok)throw Error(d.erro||'Falha na comunicação com o computador.');return d;
@@ -59,6 +72,6 @@
     info=await api('/api/v2/session');dispatchEvent(new CustomEvent('curadoria-conexao',{detail:info}));return info;
   }
   const facade={collection};
-  window.CuradoriaStore={ready,db:facade,all,put,async export(){const records=await transaction('readonly',(s,done)=>{const r=s.getAll();r.onsuccess=()=>done(r.result);});return records.filter(r=>r.key.split('/')[0]!=='originais');}};
+  window.CuradoriaStore={ready,db:facade,all,put,rawAll,applyDocument,versionSync(name,id){return versions.get(name+'/'+id)||0;},setSharedMode(v){sharedMode=!!v;},async version(name,id){return (await all(name)).find(r=>r.id===id)?.version||0;},async export(){const records=await transaction('readonly',(s,done)=>{const r=s.getAll();r.onsuccess=()=>done(r.result);});return records.filter(r=>r.key.split('/')[0]!=='originais');}};
   window.CuradoriaBridge={api,connect,get info(){return info;},get hasToken(){return !!token;},setToken(value){token=value.trim();sessionStorage.setItem('curadoria-ponte-token',token);}};
 })();

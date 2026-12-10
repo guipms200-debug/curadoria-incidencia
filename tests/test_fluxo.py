@@ -42,6 +42,38 @@ class FluxoTest(unittest.TestCase):
         self.d['prova']='../fora'
         with self.assertRaises(ValueError):ponte.validar_questoes(self.d)
 
+    def test_drive_seletor_cancelamento_e_configuracao(self):
+        from types import SimpleNamespace
+        arq = self.root/'config-teste.json'
+        with patch.object(config, 'ARQ_LOCAL', arq), patch('ponte.subprocess.run') as run:
+            run.return_value = SimpleNamespace(returncode=0, stdout=str(self.root))
+            cfg = ponte.escolher_drive({'revisor':'Pessoa Teste'})
+            self.assertTrue(cfg['drive_conectado'])
+            antes = arq.read_bytes()
+            run.return_value = SimpleNamespace(returncode=0, stdout='')
+            with self.assertRaisesRegex(ValueError, 'cancelada'):ponte.escolher_drive({'revisor':'Pessoa Teste'})
+            self.assertEqual(arq.read_bytes(), antes)
+
+    def test_exportacao_comum_cria_copias_e_nao_grava_decisoes(self):
+        cfg={**self.cfg, 'drive_conectado':True}
+        d={'prova':self.d['prova'], 'arquivos':{n:'Tema;Valor\r\n"=1+1";2' for n in ('classificacoes.csv','incidencia_prova.csv','incidencia_geral.csv')}}
+        ponte.exportar_compartilhado(cfg,d);ponte.exportar_compartilhado(cfg,d)
+        arquivos=list((self.root/config.PASTA_RESULTADOS).rglob('*.csv'))
+        self.assertEqual(len(arquivos),6)
+        self.assertIn("'=1+1",arquivos[0].read_text(encoding='utf-8-sig'))
+        self.assertFalse(list((self.root/config.PASTA_DESEMPATES).glob('*')))
+        with self.assertRaises(ValueError):ponte.exportar_compartilhado(cfg,{**d,'arquivos':{'../fora':'errado'}})
+
+    def test_retomada_usa_respostas_existentes_sem_rodar_ia(self):
+        from classificar import espelhar_respostas
+        ponte.preparar(self.cfg,self.d)
+        r={'numero':1,'modelo':'a','modelo_usado':'gpt-6.2-sol','principal':'CM-10','secundario':None,'valido':True,'em':'teste'}
+        espelhar_respostas(self.cfg,self.d['prova'],[r])
+        arq=self.root/config.PASTA_CLASSIF/self.d['prova']/'Sol.jsonl';antes=arq.read_bytes()
+        espelhar_respostas(self.cfg,self.d['prova'],[r]);self.assertEqual(arq.read_bytes(),antes)
+        with self.assertRaisesRegex(ValueError,'difere'):espelhar_respostas(self.cfg,self.d['prova'],[{**r,'principal':'CM-11'}])
+        self.assertEqual(arq.read_bytes(),antes)
+
     def test_preparar_nao_sobrescreve_nem_reclassifica(self):
         ponte.preparar(self.cfg,self.d)
         antes={str(p):p.read_bytes() for p in self.root.rglob('*') if p.is_file()}

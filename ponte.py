@@ -1,5 +1,7 @@
 """Ligação autenticada entre o site, os arquivos locais e Sol + Terra no Codex."""
 import argparse
+import csv
+import io
 import hashlib
 import hmac
 import json
@@ -62,7 +64,7 @@ def configurar(dados):
         raise ValueError('A pasta informada não existe. Use o caminho completo da pasta sincronizada.')
     pasta.mkdir(parents=True, exist_ok=True)
     atual = config.carregar(exigir_drive=False)
-    atual.update(revisor=nome, pasta_curadoria=str(pasta.resolve()), modelos=config.PARES['chatgpt'])
+    atual.update(revisor=nome, pasta_curadoria=str(pasta.resolve()), modelos=config.PARES['chatgpt'], drive_conectado=False)
     # O site aceita somente o par pedido e usa a configuração atual do motor.
     atual['motores']['codex'] = config.MOTORES['codex']
     config.ARQ_LOCAL.write_text(json.dumps(atual, ensure_ascii=False, indent=2), encoding='utf-8')
@@ -73,6 +75,45 @@ def configurar(dados):
 
 def configurado(cfg):
     return bool(cfg.get('revisor') and cfg.get('pasta_curadoria') and Path(cfg['pasta_curadoria']).is_dir())
+
+
+def escolher_drive(dados):
+    """A pessoa escolhe uma pasta existente no seletor nativo; nenhuma credencial Google sai do computador."""
+    codigo = "import tkinter as t; from tkinter import filedialog; r=t.Tk(); r.withdraw(); r.attributes('-topmost',True); p=filedialog.askdirectory(title='Escolha Curadoria de incidência no Google Drive',mustexist=True); print(p); r.destroy()"
+    p = subprocess.run([sys.executable, '-c', codigo], capture_output=True, timeout=230,
+                       encoding='utf-8', errors='replace', env={**os.environ, 'PYTHONIOENCODING':'utf-8'})
+    if p.returncode:
+        raise ValueError('Não foi possível abrir o seletor. Informe a pasta em Como usar.')
+    pasta = p.stdout.strip()
+    if not pasta:
+        raise ValueError('Seleção cancelada. A configuração anterior foi preservada.')
+    cfg = configurar({**dados, 'pasta': pasta})
+    cfg['drive_conectado'] = True
+    config.ARQ_LOCAL.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding='utf-8')
+    return cfg
+
+
+def exportar_compartilhado(cfg, dados):
+    """Exporta uma fotografia da base comum, sem alterar classificações ou decisões."""
+    prova = nome_prova(dados.get('prova'))
+    if not configurado(cfg) or not cfg.get('drive_conectado'):
+        raise ValueError('Clique em Conectar Drive e escolha a pasta compartilhada primeiro.')
+    arquivos = dados.get('arquivos')
+    permitidos = {'classificacoes.csv', 'incidencia_prova.csv', 'incidencia_geral.csv'}
+    if not isinstance(arquivos, dict) or set(arquivos) != permitidos:
+        raise ValueError('Arquivos de exportação inválidos.')
+    if any(not isinstance(v, str) or len(v) > 2_000_000 for v in arquivos.values()):
+        raise ValueError('Exportação muito grande.')
+    pasta = config.pasta(cfg, config.PASTA_RESULTADOS) / 'Exportacoes' / prova / (str(agora()) + '-' + secrets.token_hex(4))
+    pasta.mkdir(parents=True, exist_ok=False)
+    for nome, conteudo in arquivos.items():
+        # Os arquivos são novos. Neutraliza fórmulas mesmo em exportações externas.
+        linhas = csv.reader(io.StringIO(conteudo.lstrip('\ufeff')), delimiter=';')
+        with (pasta / nome).open('x', encoding='utf-8-sig', newline='') as f:
+            gravador = csv.writer(f, delimiter=';')
+            for linha in linhas:
+                gravador.writerow(["'" + c if c.startswith(('=', '+', '-', '@', '\t', '\r', '\n')) else c for c in linha])
+    return {'ok': True, 'arquivos': sorted(arquivos)}
 
 
 def preparar(cfg, dados):
@@ -248,7 +289,7 @@ def criar_servidor(cfg=None, porta=8766):
                         return self.responder({'configurado': configurado(cfg), 'revisor': cfg.get('revisor'),
                             'pasta': cfg.get('pasta_curadoria'), 'modelos': cfg['modelos'],
                             'codex': bool(shutil.which('codex') or shutil.which('codex.exe')),
-                            'ocr': bool(shutil.which('tesseract')), 'versao': 2})
+                            'ocr': bool(shutil.which('tesseract')), 'drive_conectado': bool(cfg.get('drive_conectado')), 'versao': 3})
                     if not configurado(cfg):
                         raise ValueError('Conclua a configuração em Como usar.')
                     if url.path == '/api/v2/provas':
@@ -306,7 +347,7 @@ def criar_servidor(cfg=None, porta=8766):
                     prova = nome_prova(parse_qs(urlparse(self.path).query).get('prova', [''])[0])
                     if not bruto.startswith(b'%PDF-'):
                         raise ValueError('O arquivo não é um PDF válido.')
-                    pasta = config.TRABALHO / 'originais' / prova
+                    pasta = (Path(servico.cfg['pasta_curadoria']) / '0 - PDFs originais' / prova) if servico.cfg.get('drive_conectado') else config.TRABALHO / 'originais' / prova
                     pasta.mkdir(parents=True, exist_ok=True)
                     arquivo = pasta / (hashlib.sha256(bruto).hexdigest()[:20] + '.pdf')
                     if not arquivo.exists():
@@ -316,6 +357,13 @@ def criar_servidor(cfg=None, porta=8766):
                 if not isinstance(dados, dict):
                     raise ValueError('Pedido inválido.')
                 with servico.trava:
+                    if caminho == '/api/v3/drive':
+                        if servico.job['estado'] == 'executando':
+                            raise ValueError('Espere a classificação terminar antes de mudar a pasta.')
+                        servico.cfg = escolher_drive(dados)
+                        return self.responder({'ok': True})
+                    if caminho == '/api/v3/exportar':
+                        return self.responder(exportar_compartilhado(servico.cfg, dados))
                     if caminho == '/api/v2/configurar':
                         if servico.job['estado'] == 'executando':
                             raise ValueError('Espere a classificação terminar antes de mudar a pasta.')
@@ -331,6 +379,9 @@ def criar_servidor(cfg=None, porta=8766):
                         return self.responder({'ok': True})
                     if caminho == '/api/v2/preparar':
                         prova = preparar(servico.cfg, dados)
+                        if dados.get('respostas_existentes'):
+                            from classificar import espelhar_respostas
+                            espelhar_respostas(servico.cfg, prova, dados['respostas_existentes'])
                         return self.responder({'ok': True, 'prova': prova})
                     prova = nome_prova(dados.get('prova'))
                     if not configurado(servico.cfg):

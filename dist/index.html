@@ -64,9 +64,9 @@ kbd{font:600 12px Inter,sans-serif;border:1px solid var(--line);border-radius:4p
 <header class="top"><span class="top-breadcrumb">Residência médica <span>/</span> Curadoria</span>
   <button class="marca" id="ir-inicio">Curadoria <span>de temas</span></button>
   <span class="prova-nome" id="top-prova"></span>
-  <div class="dir"><span class="mute" id="top-info"></span></div>
+  <div class="dir"><button id="conectar-drive-topo">Conectar Drive</button><span class="mute" id="top-info"></span></div>
 </header>
-<div id="save-status" role="status" class="save-line">Preparando armazenamento…</div><div id="aviso" class="hide" role="status"></div>
+<div id="shared-status" role="status" class="save-line">Conectando à base compartilhada…</div><div id="save-status" role="status" class="save-line">Preparando armazenamento…</div><div id="aviso" class="hide" role="status"></div>
 <nav class="rota hide" id="rota" aria-label="Etapas da prova"></nav>
 
 <!-- ============ INÍCIO ============ -->
@@ -108,7 +108,7 @@ kbd{font:600 12px Inter,sans-serif;border:1px solid var(--line);border-radius:4p
       </ol>
     </div>
     <div class="lista">
-      <h2>Curadorias salvas</h2><p class="mute">Abra um resultado ou retome o que já está salvo.</p><button id="atualizar-arquivos">Ler arquivos do computador</button><div id="retomar-rascunho"></div>
+      <h2>Curadorias salvas</h2><p class="mute">Abra um resultado ou retome o que já está salvo.</p><button id="atualizar-arquivos">Ler arquivos do computador</button><button id="importar-navegador">Importar curadorias anteriores</button><div id="retomar-rascunho"></div>
       <div id="provas-lista"><p class="mute">Conectando…</p></div>
       <details style="margin-top:20px"><summary class="mute" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Importar prova já classificada pelo Codex (.jsonl)</summary>
         <p class="mute">Escolha <b>questoes.jsonl</b> e <b>classificacoes.jsonl</b> da pasta curadoria/dados.</p>
@@ -338,7 +338,7 @@ td a{color:var(--acc);cursor:pointer;text-decoration:underline}
 @media(max-width:760px){.big{grid-template-columns:minmax(0,1fr)}.rank div{grid-template-columns:minmax(0,1fr) 3em}.rank .bar{grid-column:1/-1;grid-row:2}}
 </style>
 <section class="band v hide" id="v-res">
-  <button id="gerar-arquivos">Salvar resultados no computador</button><h2 id="res-tit">Resultado</h2>
+  <button id="gerar-arquivos">Exportar resultados para o Drive</button><h2 id="res-tit">Resultado</h2>
   <p class="mute" id="res-lead"></p>
   <div class="big">
     <div>
@@ -362,39 +362,33 @@ td a{color:var(--acc);cursor:pointer;text-decoration:underline}
   </div></div>
 </section>
 
-<script defer src="/storage.js"></script><script defer src="/curadoria.js"></script>
+<script defer src="/storage.js"></script><script defer src="/cloud.js"></script><script defer src="/ler-base.js"></script><script defer src="/curadoria.js"></script>
 <dialog id="ajuda" aria-labelledby="ajuda-titulo">
-  <button id="fechar-ajuda" class="fechar">Fechar</button>
-  <h2 id="ajuda-titulo">Como usar</h2>
-  <p>Você faz a curadoria nesta página. Sol e Terra são chamados pelo Codex do seu computador; mantenha o programa local aberto enquanto classifica e salva nos arquivos.</p>
-  <div id="conexao-status" role="status">Programa local desconectado.</div>
-  <div class="ajuda-grid">
-  <section><h3>Instalação no Windows — uma vez</h3>
-    <ol>
-      <li>Instale <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python 3.12 ou mais recente</a> e marque <b>Add Python to PATH</b>. Instale também <a href="https://nodejs.org/" target="_blank" rel="noopener">Node.js LTS</a>.</li>
-      <li>Baixe a <a href="https://github.com/guipms200-debug/curadoria-incidencia/tree/codex/painel-curadoria-web" target="_blank" rel="noopener">versão com o fluxo completo no GitHub</a>. Use Code Download ZIP e extraia. O repositório é privado: entre na sua conta e, no caso do Leo, aceite o convite.</li>
-      <li>Na pasta extraída, dê dois cliques em <b>INSTALAR.cmd</b>. Ele prepara as dependências e o Codex.</li>
-      <li>Faça login com sua conta ChatGPT quando o Codex solicitar. A classificação usa o acesso disponível na sua conta. <a href="https://learn.chatgpt.com/docs/codex/cli" target="_blank" rel="noopener">Instruções oficiais</a>.</li>
-      <li>Dê dois cliques em <b>INICIAR-PAINEL.cmd</b>. Ele abre este site conectado ao computador. Mantenha a janela aberta. Se o navegador perguntar, permita acesso deste site à rede local.</li>
-      <li>Preencha seu nome e escolha abaixo a pasta de arquivos. Para usar o Drive, instale o Google Drive para computador, adicione a pasta compartilhada ao Meu Drive e informe o caminho completo de <b>Curadoria de incidência</b>.</li>
-    </ol>
-    <p>Se o navegador bloquear a ligação local, use <b>INICIAR-LOCAL.cmd</b>: abre a mesma interface, com todas as etapas, em 127.0.0.1.</p>
-    <details><summary>PDF escaneado: instalar OCR opcional</summary><p>Instale o <a href="https://github.com/UB-Mannheim/tesseract/wiki" target="_blank" rel="noopener">Tesseract para Windows</a>, incluindo o idioma Português. Adicione a pasta do Tesseract ao PATH e reabra o programa local. O botão Fazer OCR local transcreve as páginas; você confere o texto antes de continuar.</p></details>
-  </section>
-  <section><h3>Conectar e configurar</h3>
-    <p><a href="http://127.0.0.1:8766/conectar" target="_top">Conectar este site ao programa local aberto</a></p><button id="testar-conexao">Verificar conexão</button>
-    <form id="configurar-local">
-      <label>Seu nome<input id="revisor-local" required maxlength="80" placeholder="Guilherme ou Leo"></label>
-      <label>Pasta Curadoria de incidência<input id="pasta-local" placeholder="G:\Meu Drive\Banco de provas de residência\Curadoria de incidência"></label>
-      <p class="mute">Deixe a pasta vazia para criar uma pasta local separada dentro do projeto. Nesse caso, ela não será sincronizada com o Drive.</p>
-      <p><b>Modelos:</b> GPT‑6.2 Sol + GPT‑6.1 Terra. Cada modelo recebe as questões numa sessão independente. Se um modelo não estiver disponível, o erro será mostrado; não há substituição automática.</p>
-      <button class="pri" type="submit">Salvar configuração</button>
-    </form>
-    <h3>Uso de cada prova</h3>
-    <ol><li>Escolha ou solte o PDF na tela principal.</li><li>Confira o texto. Faça OCR nas páginas sem texto, se necessário. As alterações são salvas como rascunho.</li><li>Separe as questões e informe a quantidade do caderno. Só avance se todos os números estiverem presentes.</li><li>Clique em Classificar com Sol e Terra. Acompanhe o progresso de cada um; se parar, continue apenas o que falta.</li><li>Na conciliação, use 1 e 2 para escolher uma sugestão, busque outro tema quando necessário e Enter para salvar. Só você decide.</li><li>Clique em Concluir conciliação e ver resultado. Veja incidência, acerto do consenso e comparações; baixe os arquivos.</li></ol>
-    <h3>Onde fica salvo</h3><p>O navegador guarda PDF, rascunho e andamento em IndexedDB. Quando conectado, os textos confirmados, classificações, decisões e resultados também ficam na pasta configurada. Não limpe os dados do navegador antes de salvar no computador ou baixar uma cópia.</p>
-    <button id="backup-navegador">Baixar cópia do andamento</button>
-  </section></div>
-</dialog>
+<button id="fechar-ajuda" class="fechar">Fechar</button><h2 id="ajuda-titulo">Como usar juntos no ChatGPT Sites</h2>
+<p>Vocês abrem <b>este mesmo site</b>, cada um com sua conta ChatGPT autorizada. Questões confirmadas, classificações, decisões e resultados ficam na mesma base e aparecem automaticamente nos dois computadores.</p>
+<div id="conexao-status" role="status">Programa local desconectado. Você já pode consultar e conciliar curadorias da base comum.</div>
+<div class="ajuda-grid"><section><h3>1. Preparar o computador — uma vez</h3>
+<p>Para consultar e conciliar, basta este site. Para chamar Sol e Terra, fazer OCR e guardar arquivos no Drive:</p><ol>
+<li>Instale <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python 3.12 ou mais recente</a> com <b>Add Python to PATH</b> e <a href="https://nodejs.org/" target="_blank" rel="noopener">Node.js LTS</a>.</li>
+<li>Baixe a <a href="https://github.com/guipms200-debug/curadoria-incidencia/tree/codex/painel-curadoria-web" target="_blank" rel="noopener">versão atual no GitHub</a>: Code Download ZIP; extraia. O Leo precisa aceitar o convite do repositório privado.</li>
+<li>Dê dois cliques em <b>INSTALAR.cmd</b> e faça login no Codex com sua conta ChatGPT quando solicitado.</li>
+<li>Instale o <a href="https://www.google.com/drive/download/" target="_blank" rel="noopener">Google Drive para computador</a>. Entre na sua conta Google e adicione <a href="https://drive.google.com/drive/folders/1CU_gxeoi0-y6mCw9QxqOvWJ62RRo4xe2" target="_blank" rel="noopener">Curadoria de incidência</a> ao Meu Drive como atalho. Aguarde a pasta aparecer no Explorador.</li>
+<li>Dê dois cliques em <b>INICIAR-PAINEL.cmd</b>. Ele abre este ChatGPT Site conectado ao computador. Mantenha a janela do programa aberta e permita acesso à rede local se solicitado.</li>
+<li>Clique em <b>Conectar Drive</b> e selecione <b>Curadoria de incidência</b>. Os dois selecionam a mesma pasta compartilhada, cada um no seu computador.</li></ol>
+<p>O botão usa a pasta sincronizada pelo Google Drive para computador. Abre o seletor de pastas; não pede senha Google e não usa a conexão do Drive deste chat.</p>
+<p><a href="http://127.0.0.1:8766/conectar" target="_top">Reconectar este site ao programa local aberto</a></p>
+<button id="testar-conexao">Verificar programa local</button> <button id="conectar-drive-ajuda" class="pri">Conectar Drive</button>
+<details><summary>Configuração manual</summary><form id="configurar-local"><label>Seu nome<input id="revisor-local" required maxlength="80" placeholder="Guilherme ou Leo"></label><label>Pasta de arquivos<input id="pasta-local" placeholder="Pasta Curadoria de incidência no computador"></label><p>Sem pasta informada, cria uma pasta local. Para conectar o Drive, use Conectar Drive.</p><button type="submit">Salvar configuração manual</button></form></details>
+<details><summary>PDF escaneado: OCR opcional</summary><p>Instale o <a href="https://github.com/UB-Mannheim/tesseract/wiki" target="_blank" rel="noopener">Tesseract para Windows</a> com Português, adicione-o ao PATH e reabra o programa local. Use Fazer OCR local e confira o texto.</p></details>
+</section><section><h3>2. Fazer a curadoria neste site</h3><ol>
+<li><b>PDF e texto:</b> escolha o PDF, confira o texto e faça OCR se necessário. O rascunho fica salvo neste navegador.</li>
+<li><b>Questões:</b> informe a quantidade, confira a sequência completa e clique em Salvar e classificar. A prova passa a estar disponível na base comum.</li>
+<li><b>Classificação:</b> com o programa local aberto, clique em Classificar com Sol e Terra. As sessões são independentes. O site impede classificação simultânea da mesma prova. Continuar envia apenas o que falta. Mantenha o site aberto para sincronizar os lotes.</li>
+<li><b>Conciliação:</b> qualquer um pode revisar neste ChatGPT Site. Use 1 e 2, busca de tema e Enter. Cada decisão registra o autor. Se outra pessoa alterar a mesma questão, carregue a decisão atual e confira antes de salvar novamente.</li>
+<li><b>Resultado:</b> clique em Concluir conciliação e ver resultado. Os dois veem a mesma conclusão e incidência. Clique em Exportar resultados para o Drive para guardar os CSVs na pasta compartilhada.</li></ol>
+<p><b>Modelos:</b> GPT‑6.2 Sol e GPT‑6.1 Terra, sem substituição automática. O piloto Opus + Sonnet não valida esse novo par: é preciso revisá-lo em piloto completo.</p>
+<h3>3. Onde fica salvo</h3><p><b>Base comum:</b> textos e questões confirmados, classificações, histórico das decisões e conclusão. É preciso internet para confirmar uma gravação.</p><p><b>Drive:</b> PDFs enviados ao programa local, textos confirmados, respostas das IAs e exportações de resultados. Aguarde o aplicativo Google Drive sincronizar.</p><p><b>Navegador:</b> PDF e rascunho antes da confirmação, preferências e cópia dos dados recebidos. Um erro de conexão significa que a gravação ainda não foi confirmada na base comum.</p>
+<h3>Trazer o trabalho anterior</h3><p>Na tela inicial, use <b>Importar curadorias anteriores</b> para trazer o que estava neste navegador ou <b>Ler arquivos do computador</b> para importar da pasta conectada. Provas já existentes são preservadas; nenhum original é apagado.</p><button id="backup-navegador">Baixar cópia do andamento</button>
+</section></div></dialog>
 
 </body></html>

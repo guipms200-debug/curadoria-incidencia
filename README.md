@@ -2,7 +2,7 @@
 
 Mede quais temas mais caem em cada banca de residência. Cada questão é classificada
 por **duas IAs que não se veem**. Se concordam, vale o consenso. Se divergem, uma pessoa
-decide numa página de desempate. Tudo fica salvo na pasta compartilhada do Google Drive.
+decide numa página de desempate. No ChatGPT Site, curadorias e decisões ficam na base comum; o Google Drive guarda os arquivos.
 
 Cada pessoa usa **a própria IA e os próprios limites**:
 
@@ -72,7 +72,7 @@ A tela principal usa o código original da referência do Claude, adaptado para 
 2. Baixe esta versão do repositório (branch codex/painel-curadoria-web) e extraia o ZIP.
 3. Dê dois cliques em **INSTALAR.cmd**. Ele cria um ambiente Python isolado, instala dependências, instala o Codex se necessário e abre o login. Faça login com sua conta ChatGPT.
 4. Abra **INICIAR-PAINEL.cmd**. Ele inicia o programa local e abre o site conectado. Mantenha a janela aberta. Se o navegador solicitar, permita acesso deste site à rede local.
-5. Em **Como usar**, preencha seu nome e o caminho da pasta compartilhada Curadoria de incidência do Google Drive para computador. Se deixar vazio, será criada uma pasta local separada dentro de trabalho; ela não é sincronizada com o Drive.
+5. Clique em **Conectar Drive** e escolha Curadoria de incidência no seletor de pastas. Os dois usam a mesma pasta sincronizada pelo Google Drive para computador. O botão não é OAuth Google: o aplicativo Drive realiza a sincronização.
 
 Se o navegador bloquear a ligação local, abra **INICIAR-LOCAL.cmd**. É a mesma interface e o mesmo fluxo, servidos em 127.0.0.1. Pela linha de comando, use python ponte.py (site hospedado) ou python ponte.py --local. python servidor.py também abre o fluxo novo.
 
@@ -84,14 +84,16 @@ A versão publicada é privada: https://curadoria-incidencia-residencia.expertpr
 2. Confira e, se necessário, corrija o texto. Rascunhos e PDF são salvos em IndexedDB; quando há conexão, o rascunho também é salvo no computador.
 3. Separe as questões e informe a quantidade do caderno. O botão só libera a classificação se a contagem e todos os números de 1 até a quantidade esperada conferirem. Não substitui silenciosamente uma prova existente.
 4. Clique em **Classificar com Sol e Terra**. O programa local chama somente classificar.py, com **gpt-6.2-sol** e **gpt-6.1-terra** em sessões e diretórios independentes. Respostas e saídas brutas são salvas por lote. Retomar envia somente as questões ainda sem resposta. Não troca modelos automaticamente.
-5. Faça a conciliação na própria página. 1 e 2 aceitam as sugestões, a busca usa o catálogo oficial, e Enter salva e avança. Cada decisão é gravada no computador com histórico e identificador contra duplicação. Se a gravação remota falhar, a decisão fica pendente no navegador e a página não informa sucesso nem avança.
-6. Clique em **Concluir conciliação e ver resultado**. Pendências bloqueiam a conclusão. Consensos não precisam de uma decisão humana adicional. O motor gera os CSVs na pasta configurada; a página mostra ranking, áreas, acerto auditado e divergências. Visão geral e Incidência leem a mesma base do navegador.
+5. Faça a conciliação na própria página. 1 e 2 aceitam as sugestões, a busca usa o catálogo oficial, e Enter salva e avança. Cada decisão é confirmada na base comum com autor, histórico e controle de versão. Se outra pessoa editar a mesma questão, o site bloqueia a sobrescrita e pede para carregar a decisão atual. Falhas não mostram sucesso nem avançam.
+6. Clique em **Concluir conciliação e ver resultado**. Pendências bloqueiam a conclusão. Consensos não precisam de uma decisão humana adicional. A conclusão é salva na base comum; a página mostra ranking, áreas, acerto auditado e divergências. Visão geral e Incidência leem a mesma base compartilhada. **Exportar resultados para o Drive** cria novos CSVs com a fotografia atual da base.
 
 Para PDF escaneado, instale Tesseract com o idioma Português e adicione-o ao PATH. O botão **Fazer OCR local** transcreve as páginas sem texto, uma por vez. OCR não usa nem substitui as duas classificações do Codex. Esse componente é opcional para PDFs que já têm texto.
 
 ### Persistência e acesso
 
-O navegador salva o andamento no dispositivo. A pasta configurada guarda textos confirmados, classificações das IAs, decisões humanas e resultados no formato já usado pelos scripts. PDFs enviados à ponte e rascunhos ficam em trabalho/, sem apagar originais. Para compartilhar arquivos entre computadores, use a mesma pasta sincronizada do Google Drive. Não limpe o armazenamento do navegador antes de salvar nos arquivos ou baixar uma cópia.
+Os dois entram no mesmo ChatGPT Site com contas autorizadas. O banco D1 do site é a fonte comum de textos e questões confirmados, classificações, decisões e conclusão. PDFs e rascunhos antes da confirmação ficam privados no dispositivo. A ponte grava os PDFs enviados em 0 - PDFs originais, os textos e respostas nas pastas existentes e as exportações em 4 - Resultados/Exportacoes, com nomes únicos. Não apaga nem substitui arquivos anteriores. Mantenha a página aberta durante a classificação para sincronizar os lotes.
+
+A consulta e a conciliação não precisam do programa local; Sol/Terra, OCR e arquivos do Drive precisam. Não é necessário importar JSON para atualizar o outro computador. Use Importar curadorias anteriores ou Ler arquivos do computador apenas para migrar o acervo prévio. Provas já presentes são preservadas. A interface local alternativa continua usando arquivos locais; o trabalho em dupla deve ocorrer no endereço do ChatGPT Sites.
 
 A ligação local aceita somente a origem publicada deste site e a própria página local, com token de sessão, sem comandos livres. Não exponha a porta 8766 à rede. O token é passado no fragmento da URL e retirado pela página; não entra no servidor de hospedagem. O site não precisa de chave de API OpenAI. Codex usa a autenticação e a disponibilidade de modelos da conta de quem executa.
 
@@ -100,7 +102,7 @@ O catálogo oficial temas.csv não é alterado. O arquivo referencia/site_curado
 ### Verificações
 
 - python -m unittest discover -s tests -v
-- node --test tests/core.test.mjs
+- node --test tests/core.test.mjs tests/shared.test.mjs
 - node scripts/gerar-interface.mjs
 - node --check dist/curadoria.js
 
@@ -119,3 +121,9 @@ O piloto exige gabarito e classificações completos. Um novo par ainda precisa 
 | `temas.csv` | lista oficial de 181 temas (Medway Extensivo 2026) |
 | `AGENTS.md` / `CLAUDE.md` | roteiro que o Codex e o Claude Code seguem |
 
+
+## Base compartilhada na hospedagem
+
+O manifesto .openai/hosting.json usa d1: DB e não usa static. As migrações em drizzle/ criam documents, events (histórico) e claims (responsabilidade de classificação). A variável secreta MEMBER_EMAILS contém um array JSON com os e-mails das contas já autorizadas no compartilhamento do Site. O Worker verifica a identidade confiável enviada pelo ChatGPT Sites, a origem das gravações e versões por questão. Uma mudança de público exige atualizar esse conjunto no servidor; não existe acesso anônimo aos dados.
+
+Gere a interface com node scripts/gerar-interface.mjs e o Worker com node scripts/build-shared.mjs. O pacote final contém dist/server/index.js e o manifesto; o fluxo oficial de publicação do Sites inclui as migrações. scripts/preview-shared.mjs usa apenas um banco em memória e identidades sintéticas no loopback, separado da produção. Os testes de concorrência também usam banco efêmero. Nenhuma identidade de teste é incluída no Worker publicado.

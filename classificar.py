@@ -34,6 +34,39 @@ from comum import (agora, anexar_jsonl, carregar_temas, ler_respostas_ia, normal
 TRAVA = threading.Lock()
 
 
+def espelhar_respostas(cfg, prova, respostas):
+    """Copia respostas já produzidas pelas IAs. Não chama modelos nem escolhe temas."""
+    if not isinstance(respostas, list) or len(respostas) > 1000:
+        raise ValueError('Respostas compartilhadas inválidas.')
+    qs = {q['numero'] for q in questoes_da_prova(cfg, prova)}
+    temas = carregar_temas()
+    pendentes = []
+    pasta = pasta_classif(cfg, prova)
+    par = pasta / 'par.json'
+    if par.exists() and json.loads(par.read_text(encoding='utf-8'))['modelos'] != ['Sol', 'Terra']:
+        raise ValueError('Esta pasta usa outro par de modelos; o original foi preservado.')
+    existentes = {m: respostas_modelo(cfg, prova, m) for m in ('Sol', 'Terra')}
+    for r in respostas:
+        if not isinstance(r, dict) or r.get('modelo') not in ('a', 'b') or r.get('numero') not in qs:
+            raise ValueError('Resposta compartilhada de questão desconhecida.')
+        rotulo = 'Sol' if r['modelo'] == 'a' else 'Terra'
+        if r.get('valido') and r.get('principal') is not None and r.get('principal') not in temas:
+            raise ValueError('Resposta fora do catálogo oficial.')
+        ant = existentes[rotulo].get(r['numero'])
+        if ant:
+            if any(ant.get(k) != r.get(k) for k in ('principal', 'secundario', 'valido')):
+                raise ValueError('A classificação local difere da base comum. Nenhuma resposta foi substituída.')
+            continue
+        pendentes.append((rotulo, {**r, 'modelo':r.get('modelo_usado'), 'origem':'base compartilhada', 'por':r.get('por', 'Base compartilhada')}))
+    if not pendentes:
+        return
+    pasta.mkdir(parents=True, exist_ok=True)
+    if not par.exists():
+        par.write_text(json.dumps({'modelos':['Sol','Terra'], 'por':cfg['revisor'], 'em':agora()}, ensure_ascii=False), encoding='utf-8')
+    for rotulo, registro in pendentes:
+        anexar_jsonl(pasta / (rotulo + '.jsonl'), registro)
+
+
 def prompt_lote(lote: list[dict], temas: dict) -> str:
     lista = "\n".join(f"{c};{v['area']};{v['tema']}" for c, v in temas.items())
     qs = "\n\n".join(
