@@ -23,6 +23,8 @@ import shutil
 import subprocess
 import sys
 import threading
+import tempfile
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 
 import config
@@ -30,6 +32,39 @@ from comum import (agora, anexar_jsonl, carregar_temas, ler_respostas_ia, normal
                    pasta_classif, questoes_da_prova, respostas_modelo, status)
 
 TRAVA = threading.Lock()
+
+
+def espelhar_respostas(cfg, prova, respostas):
+    """Copia respostas já produzidas pelas IAs. Não chama modelos nem escolhe temas."""
+    if not isinstance(respostas, list) or len(respostas) > 1000:
+        raise ValueError('Respostas compartilhadas inválidas.')
+    qs = {q['numero'] for q in questoes_da_prova(cfg, prova)}
+    temas = carregar_temas()
+    pendentes = []
+    pasta = pasta_classif(cfg, prova)
+    par = pasta / 'par.json'
+    if par.exists() and json.loads(par.read_text(encoding='utf-8'))['modelos'] != ['Sol', 'Terra']:
+        raise ValueError('Esta pasta usa outro par de modelos; o original foi preservado.')
+    existentes = {m: respostas_modelo(cfg, prova, m) for m in ('Sol', 'Terra')}
+    for r in respostas:
+        if not isinstance(r, dict) or r.get('modelo') not in ('a', 'b') or r.get('numero') not in qs:
+            raise ValueError('Resposta compartilhada de questão desconhecida.')
+        rotulo = 'Sol' if r['modelo'] == 'a' else 'Terra'
+        if r.get('valido') and r.get('principal') is not None and r.get('principal') not in temas:
+            raise ValueError('Resposta fora do catálogo oficial.')
+        ant = existentes[rotulo].get(r['numero'])
+        if ant:
+            if any(ant.get(k) != r.get(k) for k in ('principal', 'secundario', 'valido')):
+                raise ValueError('A classificação local difere da base comum. Nenhuma resposta foi substituída.')
+            continue
+        pendentes.append((rotulo, {**r, 'modelo':r.get('modelo_usado'), 'origem':'base compartilhada', 'por':r.get('por', 'Base compartilhada')}))
+    if not pendentes:
+        return
+    pasta.mkdir(parents=True, exist_ok=True)
+    if not par.exists():
+        par.write_text(json.dumps({'modelos':['Sol','Terra'], 'por':cfg['revisor'], 'em':agora()}, ensure_ascii=False), encoding='utf-8')
+    for rotulo, registro in pendentes:
+        anexar_jsonl(pasta / (rotulo + '.jsonl'), registro)
 
 
 def prompt_lote(lote: list[dict], temas: dict) -> str:
@@ -62,10 +97,16 @@ QUESTÕES
 
 def comando(cfg: dict, m: dict) -> list[str]:
     modelo = [p.replace("{modelo}", m["modelo"]) for p in cfg["motores"][m["motor"]]]
-    exe = shutil.which(modelo[0])
+    exe = (shutil.which('codex.exe') if modelo[0] == 'codex' else None) or shutil.which(modelo[0])
     if not exe:
         sys.exit(f"Não achei o programa '{modelo[0]}' (motor {m['motor']}). Instale e faça login, "
                  "ou use --manual.")
+    if Path(exe).suffix.lower() == '.cmd' and modelo[0] == 'codex':
+        js = Path(exe).parent / 'node_modules' / '@openai' / 'codex' / 'bin' / 'codex.js'
+        node = shutil.which('node')
+        if node and js.is_file():
+            return [node, str(js)] + modelo[1:]
+        sys.exit('Não encontrei o executável do Codex. Reinstale com npm install -g @openai/codex.')
     return [exe] + modelo[1:]
 
 
@@ -110,9 +151,13 @@ def rodar_modelo(cfg, prova, m, questoes, temas) -> int:
             with TRAVA:
                 print(f"[{m['rotulo']}] questões {rotulo_lote} (tentativa {tentativa})...", flush=True)
             try:
-                proc = subprocess.run(cmd, input=prompt_lote(lote, temas).encode("utf-8"),
-                                      capture_output=True, timeout=cfg["tempo_limite_lote_s"], cwd=config.RAIZ)
-                saida = proc.stdout.decode("utf-8", errors="replace")
+                # Sessão e diretório novos: o modelo não recebe os arquivos da outra IA.
+                with tempfile.TemporaryDirectory(prefix='curadoria-modelo-') as isolado:
+                    mensagem = Path(isolado) / 'resposta.txt'
+                    efetivo = cmd[:-1] + ['-o', str(mensagem), '-'] if m['motor'] == 'codex' else cmd
+                    proc = subprocess.run(efetivo, input=prompt_lote(lote, temas).encode("utf-8"),
+                                          capture_output=True, timeout=cfg["tempo_limite_lote_s"], cwd=isolado)
+                    saida = mensagem.read_text(encoding='utf-8') if mensagem.exists() else proc.stdout.decode("utf-8", errors="replace")
                 erro = proc.stderr.decode("utf-8", errors="replace")
             except subprocess.TimeoutExpired:
                 saida, erro, proc = "", "tempo esgotado", None
@@ -215,3 +260,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

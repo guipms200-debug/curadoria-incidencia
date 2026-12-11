@@ -36,6 +36,15 @@ def main():
     if not ma or not mb:
         sys.exit(f"Falta classificação de {ra if not ma else rb} nesta prova. Rode  python classificar.py {a.prova}")
 
+    numeros = {q["numero"] for q in questoes}
+    faltas = {a.gabarito: sorted(numeros - gab.keys()),
+              ra: sorted(numeros - ma.keys()), rb: sorted(numeros - mb.keys())}
+    if any(faltas.values()):
+        sys.exit("Piloto incompleto: não é possível aprovar o par. Faltam questões: "
+                 + "; ".join(f"{nome}: {ns}" for nome, ns in faltas.items() if ns))
+    if ra == rb:
+        sys.exit("O piloto exige dois modelos diferentes.")
+
     nums = [q["numero"] for q in questoes if q["numero"] in gab]
     certo = lambda resp, n: bool(resp) and not gab[n].get("descartar") and resp.get("principal") == gab[n].get("principal")
     concordam = [n for n in nums if status(ma.get(n), mb.get(n)) == "auto"]
@@ -71,3 +80,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

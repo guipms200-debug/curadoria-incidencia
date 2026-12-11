@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const assets={};
+const walk=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){if(e.name==='server'||e.name==='.openai')continue;const f=path.join(dir,e.name);if(e.isDirectory())walk(f);else{const rel='/'+path.relative(path.join(root,'dist'),f).replaceAll('\\','/');const ext=path.extname(f);const type=({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.txt':'text/plain; charset=utf-8'})[ext];if(type)assets[rel]={body:fs.readFileSync(f,'utf8'),type};}}};
+walk(path.join(root,'dist'));
+const api=fs.readFileSync(path.join(root,'worker/api.mjs'),'utf8').replace('export async function sharedApi','async function sharedApi');
+const entry=fs.readFileSync(path.join(root,'worker/index.mjs'),'utf8').replace(/^import .*;\r?\n/gm,'');
+const output='const ASSETS='+JSON.stringify(assets)+';\nconst CATALOG='+fs.readFileSync(path.join(root,'dist/catalogo.json'),'utf8')+';\n'+api+'\n'+entry;
+fs.mkdirSync(path.join(root,'dist/server'),{recursive:true});fs.writeFileSync(path.join(root,'dist/server/index.js'),output);
+fs.mkdirSync(path.join(root,'dist/.openai'),{recursive:true});fs.copyFileSync(path.join(root,'.openai/hosting.json'),path.join(root,'dist/.openai/hosting.json'));
+console.log('Worker com base D1 e '+Object.keys(assets).length+' arquivos da interface gerado.');

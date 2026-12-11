@@ -1,0 +1,27 @@
+<dialog id="ajuda" aria-labelledby="ajuda-titulo">
+<button id="fechar-ajuda" class="fechar">Fechar</button><h2 id="ajuda-titulo">Como usar juntos no ChatGPT Sites</h2>
+<p>Vocês abrem <b>este mesmo site</b>, cada um com sua conta ChatGPT autorizada. Questões confirmadas, classificações, decisões e resultados ficam na mesma base e aparecem automaticamente nos dois computadores.</p>
+<div id="conexao-status" role="status">Programa local desconectado. Você já pode consultar e conciliar curadorias da base comum.</div>
+<div class="ajuda-grid"><section><h3>1. Preparar o computador — uma vez</h3>
+<p>Para consultar e conciliar, basta este site. Para chamar Sol e Terra, fazer OCR e guardar arquivos no Drive:</p><ol>
+<li>Instale <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python 3.12 ou mais recente</a> com <b>Add Python to PATH</b> e <a href="https://nodejs.org/" target="_blank" rel="noopener">Node.js LTS</a>.</li>
+<li>Baixe a <a href="https://github.com/guipms200-debug/curadoria-incidencia/tree/codex/painel-curadoria-web" target="_blank" rel="noopener">versão atual no GitHub</a>: Code → Download ZIP; extraia. O Leo precisa aceitar o convite do repositório privado.</li>
+<li>Dê dois cliques em <b>INSTALAR.cmd</b> e faça login no Codex com sua conta ChatGPT quando solicitado.</li>
+<li>Instale o <a href="https://www.google.com/drive/download/" target="_blank" rel="noopener">Google Drive para computador</a>. Entre na sua conta Google e adicione <a href="https://drive.google.com/drive/folders/1CU_gxeoi0-y6mCw9QxqOvWJ62RRo4xe2" target="_blank" rel="noopener">Curadoria de incidência</a> ao Meu Drive como atalho. Aguarde a pasta aparecer no Explorador.</li>
+<li>Dê dois cliques em <b>INICIAR-PAINEL.cmd</b>. Ele abre este ChatGPT Site conectado ao computador. Mantenha a janela do programa aberta e permita acesso à rede local se solicitado.</li>
+<li>Clique em <b>Conectar Drive</b> e selecione <b>Curadoria de incidência</b>. Os dois selecionam a mesma pasta compartilhada, cada um no seu computador.</li></ol>
+<p>O botão usa a pasta sincronizada pelo Google Drive para computador. Abre o seletor de pastas; não pede senha Google e não usa a conexão do Drive deste chat.</p>
+<p><a href="http://127.0.0.1:8766/conectar" target="_top">Reconectar este site ao programa local aberto</a></p>
+<button id="testar-conexao">Verificar programa local</button> <button id="conectar-drive-ajuda" class="pri">Conectar Drive</button>
+<details><summary>Configuração manual</summary><form id="configurar-local"><label>Seu nome<input id="revisor-local" required maxlength="80" placeholder="Guilherme ou Leo"></label><label>Pasta de arquivos<input id="pasta-local" placeholder="Pasta Curadoria de incidência no computador"></label><p>Sem pasta informada, cria uma pasta local. Para conectar o Drive, use Conectar Drive.</p><button type="submit">Salvar configuração manual</button></form></details>
+<details><summary>PDF escaneado: OCR opcional</summary><p>Instale o <a href="https://github.com/UB-Mannheim/tesseract/wiki" target="_blank" rel="noopener">Tesseract para Windows</a> com Português, adicione-o ao PATH e reabra o programa local. Use Fazer OCR local e confira o texto.</p></details>
+</section><section><h3>2. Fazer a curadoria neste site</h3><ol>
+<li><b>PDF e texto:</b> escolha o PDF, confira o texto e faça OCR se necessário. O rascunho fica salvo neste navegador.</li>
+<li><b>Questões:</b> informe a quantidade, confira a sequência completa e clique em Salvar e classificar. A prova passa a estar disponível na base comum.</li>
+<li><b>Classificação:</b> com o programa local aberto, clique em Classificar com Sol e Terra. As sessões são independentes. O site impede classificação simultânea da mesma prova. Continuar envia apenas o que falta. Mantenha o site aberto para sincronizar os lotes.</li>
+<li><b>Conciliação:</b> qualquer um pode revisar neste ChatGPT Site. Use 1 e 2, busca de tema e Enter. Cada decisão registra o autor. Se outra pessoa alterar a mesma questão, carregue a decisão atual e confira antes de salvar novamente.</li>
+<li><b>Resultado:</b> clique em Concluir conciliação e ver resultado. Os dois veem a mesma conclusão e incidência. Clique em Exportar resultados para o Drive para guardar os CSVs na pasta compartilhada.</li></ol>
+<p><b>Modelos:</b> GPT‑6.2 Sol e GPT‑6.1 Terra, sem substituição automática. O piloto Opus + Sonnet não valida esse novo par: é preciso revisá-lo em piloto completo.</p>
+<h3>3. Onde fica salvo</h3><p><b>Base comum:</b> textos e questões confirmados, classificações, histórico das decisões e conclusão. É preciso internet para confirmar uma gravação.</p><p><b>Drive:</b> PDFs enviados ao programa local, textos confirmados, respostas das IAs e exportações de resultados. Aguarde o aplicativo Google Drive sincronizar.</p><p><b>Navegador:</b> PDF e rascunho antes da confirmação, preferências e cópia dos dados recebidos. Um erro de conexão significa que a gravação ainda não foi confirmada na base comum.</p>
+<h3>Trazer o trabalho anterior</h3><p>Na tela inicial, use <b>Importar curadorias anteriores</b> para trazer o que estava neste navegador ou <b>Ler arquivos do computador</b> para importar da pasta conectada. Provas já existentes são preservadas; nenhum original é apagado.</p><button id="backup-navegador">Baixar cópia do andamento</button>
+</section></div></dialog>

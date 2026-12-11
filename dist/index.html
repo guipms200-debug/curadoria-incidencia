@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curadoria de temas</title>
+<meta name="description" content="Faça a curadoria de provas: PDF, texto, conferência, Sol e Terra, conciliação humana e resultado, com salvamento contínuo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,700;112,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, calm and exact, like a lab worksheet
+   IDEA a route card for each exam: five numbered stations from PDF to result, the answer-sheet grid at the desk
+   PICTURE the route of stations on top; in the desk, the exam's numbered grid coloured by state
+   COLOUR white ground, ink #101826, signal blue #2447e6 for choices, green agreement, amber divergence, red changed
+   TYPE Archivo expanded 800 for titles and numbers + Inter
+   LAYOUT laptop: route band, then the step's work area; desk = grid | question | decision; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1117);--ink:light-dark(#101826,#e8ebf1);--mute:light-dark(#5a6375,#9aa3b4);--line:light-dark(#e2e5eb,#262b35);--panel:light-dark(#f3f5f8,#161a22);--acc:light-dark(#2447e6,#8aa2ff);--accbg:light-dark(#e9edff,#1a2350);--ok:light-dark(#178a4c,#4cc485);--okbg:light-dark(#e2f4e9,#122d1d);--div:light-dark(#b36b00,#f0b23a);--divbg:light-dark(#fcf0da,#36270b);--chg:light-dark(#c4262d,#ff7a7f);--chgbg:light-dark(#fde5e6,#3a1416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Archivo,Inter,sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;padding:8px 16px;font-weight:500}
+button:hover{border-color:var(--mute)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+button.pri:hover{filter:brightness(1.08)}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;min-height:44px;padding:8px 12px}
+kbd{font:600 12px Inter,sans-serif;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--mute)}
+.hide{display:none!important}
+.mute{color:var(--mute)}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="/fluxo.css"><link rel="stylesheet" href="/identidade.css"></head>
+<body><aside class="sidebar" aria-label="Navegação do site">
+  <a class="brand" href="/"><span class="brand-symbol">ci<span>·</span></span><span>CURADORIA<span class="brand-sub">DE INCIDÊNCIA</span></span></a>
+  <p class="nav-label">ESPAÇO DE TRABALHO</p>
+  <nav aria-label="Principal"><a class="active" href="/">▤ Fazer curadoria</a><a href="/painel.html#visao">◫ Visão geral</a><a href="/painel.html#incidencia">▥ Incidência de temas</a><button id="como-usar">Como usar</button></nav>
+  <div class="sidebar-bottom"><strong>2 IAs. Uma decisão confiável.</strong><p>Consenso quando concordam.<br>Revisão humana quando divergem.</p><a href="https://github.com/guipms200-debug/curadoria-incidencia/tree/codex/painel-curadoria-web" target="_blank" rel="noopener">Código e documentação</a><div class="profile">Curadoria compartilhada<br><small>Guilherme & Leo</small></div></div>
+</aside>
+
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px max(4vw,16px);border-bottom:1px solid var(--line)}
+.marca{font:800 20px/1 Archivo,sans-serif;font-stretch:112%;letter-spacing:-.02em;background:none;border:0;padding:0;min-height:44px}
+.marca span{color:var(--acc)}
+.top .prova-nome{font-weight:600}
+.top .dir{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+#aviso{padding:10px max(4vw,16px);background:var(--divbg)}
+.rota{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:18px max(4vw,16px) 0;border-bottom:1px solid var(--line)}
+.est{position:relative;display:grid;gap:4px;justify-items:start;text-align:left;background:none;border:0;border-radius:0;padding:0 8px 16px 0;min-height:0}
+.est::before{content:"";position:absolute;left:44px;right:0;top:19px;height:3px;background:var(--line)}
+.est:last-child::before{display:none}
+.est .bola{position:relative;z-index:1;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 18px Archivo,sans-serif;font-stretch:112%;background:var(--panel);color:var(--mute);border:2px solid var(--line)}
+.est b{font-size:15px}.est small{font-size:13px;color:var(--mute);line-height:1.3}
+.est.feito .bola{background:var(--ok);border-color:var(--ok);color:#fff}
+.est.feito::before{background:var(--ok)}
+.est.agora .bola{background:var(--acc);border-color:var(--acc);color:#fff}
+.est:disabled{opacity:1;cursor:default}
+.est:disabled b{color:var(--mute)}
+@media(max-width:700px){.est small{display:none}.est b{font-size:13px}.est .bola{width:34px;height:34px;font-size:15px}.est::before{left:38px;top:16px}}
+</style>
+<header class="top"><span class="top-breadcrumb">Residência médica <span>/</span> Curadoria</span>
+  <button class="marca" id="ir-inicio">Curadoria <span>de temas</span></button>
+  <span class="prova-nome" id="top-prova"></span>
+  <div class="dir"><button id="conectar-drive-topo">Conectar Drive</button><span class="mute" id="top-info"></span></div>
+</header>
+<div id="shared-status" role="status" class="save-line">Conectando à base compartilhada…</div><div id="save-status" role="status" class="save-line">Preparando armazenamento…</div><div id="aviso" class="hide" role="status"></div>
+<nav class="rota hide" id="rota" aria-label="Etapas da prova"></nav>
+
+<!-- ============ INÍCIO ============ -->
+<style>
+.inicio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.inicio h1{font-size:clamp(34px,5vw,52px);text-wrap:balance;margin-bottom:14px}
+.inicio p{max-width:56ch}
+.drop{display:grid;place-items:center;text-align:center;gap:8px;border:2px dashed var(--acc);border-radius:16px;background:var(--accbg);padding:36px 20px;cursor:pointer;min-height:210px}
+.drop.sobre{background:var(--acc);color:#fff}
+.drop b{font-size:20px}
+.passos{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:10px}
+.passos li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:start}
+.passos i{font:800 15px Archivo,sans-serif;font-stretch:112%;font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--panel)}
+.lista h2{font-size:24px;margin-bottom:12px}
+.pv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.pv b{font-size:17px}
+.pv .mini{display:flex;gap:4px;flex-wrap:wrap;font-size:13px}
+.pv .mini span{border-radius:999px;padding:1px 9px;background:var(--panel);color:var(--mute);white-space:nowrap}
+.pv .mini span.ok{background:var(--okbg);color:var(--ok)}
+.pv .mini span.ag{background:var(--accbg);color:var(--acc)}
+@media(max-width:800px){.inicio{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band v" id="v-inicio">
+  <div class="inicio">
+    <div>
+      <h1>Do PDF da prova ao ranking de temas</h1>
+      <p class="mute">Escolha o PDF e siga as etapas: lê o texto, separa as questões, pede ao Sol e ao Terra que classifiquem cada uma por tema, sem um ver o outro, e você só entra no desempate.</p>
+      <label class="drop" id="drop" for="pdf">
+        <b>Nova prova: solte o PDF aqui</b>
+        <span>ou clique para escolher · nome ideal BANCA_ANO.pdf</span>
+      </label>
+      <input type="file" id="pdf" accept="application/pdf,.pdf" class="hide">
+      <ol class="passos">
+        <li><i>1</i><span><b>Texto.</b> O site lê o PDF. Páginas escaneadas podem passar por OCR local.</span></li>
+        <li><i>2</i><span><b>Questões.</b> Confira se vieram todas, por exemplo 100 de 100.</span></li>
+        <li><i>3</i><span><b>Classificação.</b> Sol e Terra rodam sozinhos, pelo Codex instalado no seu computador.</span></li>
+        <li><i>4</i><span><b>Desempate.</b> Você confirma ou corrige com botões.</span></li>
+        <li><i>5</i><span><b>Resultado.</b> Acerto do consenso, ranking de temas e downloads.</span></li>
+      </ol>
+    </div>
+    <div class="lista">
+      <h2>Curadorias salvas</h2><p class="mute">Abra um resultado ou retome o que já está salvo.</p><button id="atualizar-arquivos">Ler arquivos do computador</button><button id="importar-navegador">Importar curadorias anteriores</button><div id="retomar-rascunho"></div>
+      <div id="provas-lista"><p class="mute">Conectando…</p></div>
+      <details style="margin-top:20px"><summary class="mute" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Importar prova já classificada pelo Codex (.jsonl)</summary>
+        <p class="mute">Escolha <b>questoes.jsonl</b> e <b>classificacoes.jsonl</b> da pasta curadoria/dados.</p>
+        <input type="file" id="arq" multiple accept=".jsonl,.json,.txt">
+        <div id="imp-lista" style="margin-top:10px"></div>
+        <button id="imp-ok" class="pri hide" style="margin-top:10px">Importar marcadas</button>
+        <p id="imp-estado" class="mute"></p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 1 TEXTO ============ -->
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:clamp(20px,3vw,40px);align-items:start}
+.v h2{font-size:clamp(28px,4vw,40px);margin-bottom:10px;text-wrap:balance}
+.campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.campos label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.campos input{width:100%;color:var(--ink)}
+.caixa{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--panel);display:grid;gap:12px}
+.medida{font:800 clamp(40px,7vw,64px)/1 Archivo,sans-serif;font-stretch:112%;font-variant-numeric:tabular-nums}
+.barra{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.barra i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+textarea#texto{width:100%;min-height:52svh;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+.ql{max-height:56svh;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.ql div{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.ql div b{font-variant-numeric:tabular-nums;text-align:right}
+.ql div.falta{background:var(--chgbg)}
+.alerta{border-left:4px solid var(--div);background:var(--divbg);padding:10px 14px;border-radius:8px}
+.certo{border-left:4px solid var(--ok);background:var(--okbg);padding:10px 14px;border-radius:8px}
+.linha{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:800px){.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band v hide" id="v-texto">
+  <div class="grid2">
+    <div>
+      <h2 id="tx-tit">Lendo o PDF…</h2>
+      <p class="mute" id="tx-sub">O texto aparece abaixo. Se algo veio torto, corrija direto na caixa antes de separar as questões.</p>
+      <textarea id="texto" spellcheck="false" aria-label="Texto da prova"></textarea>
+    </div>
+    <div class="caixa">
+      <div class="campos">
+        <label>Banca<input id="f-banca" placeholder="USP-SP"></label>
+        <label>Ano<input id="f-ano" inputmode="numeric" placeholder="2027"></label>
+      </div>
+      <div><div class="medida" id="tx-pags">—</div><span class="mute">páginas lidas</span></div>
+      <div class="barra"><i id="tx-barra"></i></div>
+      <div id="tx-ocr"></div>
+      <button class="pri" id="tx-separar" disabled>Separar as questões</button>
+      <button id="tx-baixar">Baixar o texto (.txt)</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2 QUESTÕES ============ -->
+<section class="band v hide" id="v-quest">
+  <div class="grid2">
+    <div>
+      <h2 id="qs-tit">Questões encontradas</h2>
+      <p class="mute">Cada linha é o começo de uma questão. Se faltar alguma, volte ao texto e coloque a questão em uma linha própria, começando pelo número.</p>
+      <div class="ql" id="qs-lista"></div>
+    </div>
+    <div class="caixa">
+      <div><div class="medida" id="qs-n">—</div><span class="mute" id="qs-n-sub">questões</span></div>
+      <label class="mute" style="display:grid;gap:4px;font-size:14px">Quantas a prova deveria ter<input id="qs-esperado" inputmode="numeric" value="100"></label>
+      <div id="qs-check"></div>
+      <button class="pri" id="qs-salvar">Salvar e classificar</button>
+      <button id="qs-voltar">Corrigir o texto</button>
+      <p class="mute" id="qs-estado" style="margin:0"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3 CLASSIFICAÇÃO ============ -->
+<style>
+.modelos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}
+.mod{border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:10px}
+.mod h3{font-size:24px}
+.mod .medida{font-size:44px}
+.mod .st{font-size:14px;color:var(--mute);min-height:2.6em}
+.comp{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:14px;margin-top:8px}
+.comp div{border-top:3px solid var(--ink);padding-top:8px}
+.comp b{display:block;font:800 30px Archivo,sans-serif;font-stretch:112%;font-variant-numeric:tabular-nums}
+.comp small{color:var(--mute);font-size:14px}
+@media(max-width:640px){.modelos{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band v hide" id="v-class">
+  <h2 id="cl-tit">Classificação automática</h2>
+  <p class="mute" style="max-width:66ch">Os dois modelos recebem a mesma lista de temas e as mesmas regras, em lotes de 20 questões, e um não vê a resposta do outro. Leva alguns minutos e usa o acesso do Codex na sua conta ChatGPT. Deixe esta aba aberta; se parar no meio, é só clicar em continuar.</p>
+  <div class="modelos">
+    <div class="mod"><h3>Sol</h3><div><span class="medida" id="cl-a-n">0</span> <span class="mute" id="cl-a-tot"></span></div><div class="barra"><i id="cl-a-barra"></i></div><div class="st" id="cl-a-st">Aguardando.</div></div>
+    <div class="mod"><h3>Terra</h3><div><span class="medida" id="cl-b-n">0</span> <span class="mute" id="cl-b-tot"></span></div><div class="barra"><i id="cl-b-barra"></i></div><div class="st" id="cl-b-st">Aguardando.</div></div>
+  </div>
+  <div class="linha"><label class="confirmar"><input type="checkbox" id="confirmar-existente"> Já confirmei com o responsável e autorizo continuar se esta prova tiver classificações existentes.</label><pre id="log-modelos" class="hide" aria-live="polite"></pre><button class="pri" id="cl-ir">Classificar</button><button id="cl-parar" class="hide">Parar</button><button id="cl-desempate" class="hide pri">Ir para o desempate</button></div>
+  <div class="comp" id="cl-comp"></div>
+</section>
+
+<!-- ============ 4 DESEMPATE ============ -->
+<style>
+.mesa{display:grid;grid-template-columns:220px minmax(0,1fr) minmax(320px,400px);align-items:start}
+.mapa{padding:18px 16px;border-right:1px solid var(--line);position:sticky;top:0;max-height:100svh;overflow:auto}
+.mapa h3{font:600 15px Inter,sans-serif;margin:0 0 10px;letter-spacing:0}
+.cells{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.cell{min-height:0;height:28px;padding:0;border-radius:5px;font:600 12px Inter,sans-serif;font-variant-numeric:tabular-nums;background:var(--panel);border:1px solid transparent;color:var(--mute)}
+.cell.auto{background:var(--okbg);color:var(--ok)}
+.cell.div{background:var(--divbg);color:var(--div)}
+.cell.feita{background:var(--ok);color:#fff}
+.cell.feita.mudou{background:var(--chg)}
+.cell.feita.desc{background:var(--mute);color:var(--bg)}
+.cell.cur{outline:2px solid var(--ink);outline-offset:1px}
+.cell.fora{opacity:.3}
+.leg{display:grid;gap:4px;margin:14px 0;font-size:13px;color:var(--mute)}
+.leg span{display:flex;align-items:center;gap:8px}.leg i{flex:none;width:14px;height:14px;border-radius:3px;display:inline-block}
+.seg{display:grid;gap:6px}.seg button{text-align:left;min-height:40px;font-size:14px}.seg button[aria-pressed=true]{border-color:var(--ink);font-weight:600}
+.q{padding:22px clamp(16px,3vw,36px) 40px;border-right:1px solid var(--line);min-height:60svh}
+.qhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:14px}
+.qhead .num{font-size:44px}
+.tag{font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.tag.auto{background:var(--okbg);color:var(--ok)}.tag.div{background:var(--divbg);color:var(--div)}.tag.img{background:var(--panel);color:var(--mute)}.tag.feita{background:var(--ok);color:#fff}
+.texto{white-space:pre-wrap;font-size:17px;line-height:1.6;max-width:70ch;overflow-wrap:anywhere}
+.dec{padding:20px 18px 40px;display:grid;gap:16px;position:sticky;top:0;max-height:100svh;overflow:auto}
+.sugs{display:grid;gap:8px}
+.sugs h3,.slot h3{font:600 14px Inter,sans-serif;color:var(--mute);letter-spacing:0}
+.sug{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;width:100%}
+.sug .who{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-weight:600}
+.sug .p{font-weight:600}.sug .s{font-size:14px;color:var(--mute)}
+.sug.on{border-color:var(--acc);background:var(--accbg)}
+.cod{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700;margin-right:6px}
+.slot{display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.val{min-height:44px;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:var(--bg);border:2px solid var(--acc);font-weight:600}
+.val.nada{border:2px dashed var(--line);color:var(--mute);font-weight:400}
+.val button{margin-left:auto;min-height:32px;padding:2px 10px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:4px 10px;font-size:14px;border-radius:999px;text-align:left}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.ac{position:relative}
+.ac input{width:100%}
+.menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgb(0 0 0 / .16);max-height:340px;overflow:auto}
+.menu div{padding:9px 12px;cursor:pointer;display:grid;gap:1px;border-bottom:1px solid var(--line)}
+.menu div:last-child{border-bottom:0}
+.menu div.act{background:var(--accbg)}
+.menu small{color:var(--mute);font-size:13px}
+.menu .novo{color:var(--acc);font-weight:600}
+.menu .cab{cursor:default;font-size:13px;color:var(--mute);background:var(--panel)}
+.novoform{display:grid;gap:8px;padding:12px;border:1px solid var(--acc);border-radius:12px;background:var(--bg)}
+.novoform input,.novoform select{width:100%}
+#salvar{flex:2 1 auto}
+#estado{font-size:14px;color:var(--mute);min-height:1.5em}
+.flash{color:var(--chg)!important;font-weight:600}
+@media(max-width:1000px){.mesa{grid-template-columns:minmax(0,1fr) minmax(300px,380px)}.mapa{grid-column:1/-1;position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:16px}.cells{grid-template-columns:repeat(auto-fill,minmax(34px,1fr))}}
+@media(max-width:700px){.mesa{grid-template-columns:minmax(0,1fr)}.mapa{grid-template-columns:minmax(0,1fr)}.seg{grid-template-columns:repeat(3,minmax(0,1fr))}.seg button{text-align:center}.dec{position:static;max-height:none}.q{border-right:0}}
+</style>
+<main class="mesa v hide" id="v-rev">
+  <aside class="mapa">
+    <div>
+      <h3>Questões da prova</h3>
+      <div class="cells" id="cells"></div>
+      <div class="leg">
+        <span><i style="background:var(--okbg);border:1px solid var(--ok)"></i>Os dois concordaram</span>
+        <span><i style="background:var(--divbg);border:1px solid var(--div)"></i>Divergência</span>
+        <span><i style="background:var(--ok)"></i>Revisada</span>
+        <span><i style="background:var(--chg)"></i>Você mudou o consenso</span>
+        <span><i style="background:var(--mute)"></i>Sem tema da lista</span>
+      </div>
+    </div>
+    <div class="seg" role="group" aria-label="Mostrar">
+      <button data-f="todas" aria-pressed="true">Todas (piloto)</button>
+      <button data-f="divergencias" aria-pressed="false">Só divergências</button>
+      <button data-f="pendentes" aria-pressed="false">Só não revisadas</button>
+    </div>
+  </aside>
+  <section class="q" aria-live="polite">
+    <div class="qhead"><span class="num" id="q-num"></span><span id="q-tags"></span></div>
+    <div class="texto" id="q-texto"></div>
+  </section>
+  <aside class="dec" id="dec">
+    <div class="sugs" id="sugs"></div>
+    <div class="slot">
+      <h3>Tema principal</h3>
+      <div class="val nada" id="val-p">Escolha uma sugestão ou busque abaixo</div>
+      <div class="chips" id="chips-p"></div>
+      <div class="ac"><input id="busca-p" autocomplete="off" placeholder="Outro tema: digite (ex.: pu Puerpério)" aria-label="Buscar tema principal"><div class="menu hide" id="menu-p"></div></div>
+      <button id="nenhum">Nenhum tema da lista serve</button>
+    </div>
+    <div class="slot">
+      <h3>Tema secundário (opcional)</h3>
+      <div class="val nada" id="val-s">Sem secundário</div>
+      <div class="chips" id="chips-s"></div>
+      <div class="ac"><input id="busca-s" autocomplete="off" placeholder="Buscar segundo tema" aria-label="Buscar tema secundário"><div class="menu hide" id="menu-s"></div></div>
+    </div>
+    <div id="novo" class="novoform hide">
+      <b>Criar tema novo</b>
+      <input id="novo-nome" aria-label="Nome do tema">
+      <select id="novo-area" aria-label="Área"></select>
+      <div class="linha"><button id="novo-ok" class="pri">Criar e usar</button><button id="novo-x">Cancelar</button></div>
+    </div>
+    <div class="linha">
+      <button id="ant">Anterior</button>
+      <button id="salvar" class="pri">Salvar e próxima <kbd style="color:inherit;border-color:currentColor">Enter</kbd></button>
+    </div>
+    <div id="estado"></div>
+    <small class="mute">Atalhos: <kbd>1</kbd> <span id="atalho-a">Sol</span> · <kbd>2</kbd> <span id="atalho-b">Terra</span> · <kbd>/</kbd> buscar · <kbd>←</kbd><kbd>→</kbd> navegar</small>
+  </aside>
+</main>
+
+<!-- ============ 5 RESULTADO ============ -->
+<style>
+.big{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start;margin:10px 0 32px}
+.pct{font:800 clamp(72px,12vw,128px)/.95 Archivo,sans-serif;font-stretch:112%;font-variant-numeric:tabular-nums}
+.trilho{position:relative;height:22px;background:var(--panel);border-radius:6px;margin-top:12px}
+.trilho i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--ok)}
+.trilho i.baixo{background:var(--div)}
+.trilho em{position:absolute;top:-6px;bottom:-6px;left:90%;width:2px;background:var(--ink)}
+.trilho span{position:absolute;top:28px;left:90%;transform:translateX(-50%);font-size:13px;color:var(--mute);white-space:nowrap}
+.veredito{font-weight:600;margin-top:30px}
+.sec{margin-top:34px}
+.sec h3{font-size:24px;margin-bottom:10px}
+.rank{display:grid;gap:6px}
+.rank div{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:15px}
+.rank .bar{height:14px;background:var(--panel);border-radius:4px;overflow:hidden}.rank .bar i{display:block;height:100%;background:var(--acc)}
+.rank b{text-align:right;font-variant-numeric:tabular-nums}
+.tabela{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td a{color:var(--acc);cursor:pointer;text-decoration:underline}
+.downs{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:760px){.big{grid-template-columns:minmax(0,1fr)}.rank div{grid-template-columns:minmax(0,1fr) 3em}.rank .bar{grid-column:1/-1;grid-row:2}}
+</style>
+<section class="band v hide" id="v-res">
+  <button id="gerar-arquivos">Exportar resultados para o Drive</button><h2 id="res-tit">Resultado</h2>
+  <p class="mute" id="res-lead"></p>
+  <div class="big">
+    <div>
+      <div class="pct" id="res-pct">—</div>
+      <div>de acerto quando os dois modelos concordaram</div>
+      <div class="trilho"><i id="res-trilho"></i><em></em><span>meta 90%</span></div>
+      <div class="veredito" id="res-ver"></div>
+    </div>
+    <div class="comp" id="res-nums"></div>
+  </div>
+  <div class="sec"><h3>Temas desta prova</h3><p class="mute" style="margin-top:0">Pontos: tema principal vale 1, secundário vale 0,5. Conta a sua decisão; sem revisão, conta o consenso dos dois.</p><div class="rank" id="res-rank"></div></div>
+  <div class="sec"><h3>Por área</h3><div class="rank" id="res-areas"></div></div>
+  <div class="sec"><h3>Onde você mudou o consenso</h3><div class="tabela"><table><thead><tr><th>Questão</th><th>Os dois deram</th><th>Você escolheu</th></tr></thead><tbody id="res-mud"></tbody></table></div></div>
+  <div class="sec"><h3>Divergências: quem acertou</h3><div class="tabela"><table><thead><tr><th>Questão</th><th id="th-a">Sol</th><th id="th-b">Terra</th><th>Você escolheu</th></tr></thead><tbody id="res-div"></tbody></table></div></div>
+  <div class="sec"><h3>Baixar</h3><div class="downs">
+    <button id="dl-class">Classificação por questão (.csv)</button>
+    <button id="dl-inc">Incidência dos temas (.csv)</button>
+    <button id="dl-texto">Texto da prova (.txt)</button>
+    <button id="dl-rev">Revisões para o Codex (.txt)</button>
+    <button id="dl-temas" class="hide">temas.csv com temas novos</button>
+  </div></div>
+</section>
+
+<script defer src="/storage.js"></script><script defer src="/cloud.js"></script><script defer src="/ler-base.js"></script><script defer src="/curadoria.js"></script>
+<dialog id="ajuda" aria-labelledby="ajuda-titulo">
+<button id="fechar-ajuda" class="fechar">Fechar</button><h2 id="ajuda-titulo">Como usar juntos no ChatGPT Sites</h2>
+<p>Vocês abrem <b>este mesmo site</b>, cada um com sua conta ChatGPT autorizada. Questões confirmadas, classificações, decisões e resultados ficam na mesma base e aparecem automaticamente nos dois computadores.</p>
+<div id="conexao-status" role="status">Programa local desconectado. Você já pode consultar e conciliar curadorias da base comum.</div>
+<div class="ajuda-grid"><section><h3>1. Preparar o computador — uma vez</h3>
+<p>Para consultar e conciliar, basta este site. Para chamar Sol e Terra, fazer OCR e guardar arquivos no Drive:</p><ol>
+<li>Instale <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python 3.12 ou mais recente</a> com <b>Add Python to PATH</b> e <a href="https://nodejs.org/" target="_blank" rel="noopener">Node.js LTS</a>.</li>
+<li>Baixe a <a href="https://github.com/guipms200-debug/curadoria-incidencia/tree/codex/painel-curadoria-web" target="_blank" rel="noopener">versão atual no GitHub</a>: Code Download ZIP; extraia. O Leo precisa aceitar o convite do repositório privado.</li>
+<li>Dê dois cliques em <b>INSTALAR.cmd</b> e faça login no Codex com sua conta ChatGPT quando solicitado.</li>
+<li>Instale o <a href="https://www.google.com/drive/download/" target="_blank" rel="noopener">Google Drive para computador</a>. Entre na sua conta Google e adicione <a href="https://drive.google.com/drive/folders/1CU_gxeoi0-y6mCw9QxqOvWJ62RRo4xe2" target="_blank" rel="noopener">Curadoria de incidência</a> ao Meu Drive como atalho. Aguarde a pasta aparecer no Explorador.</li>
+<li>Dê dois cliques em <b>INICIAR-PAINEL.cmd</b>. Ele abre este ChatGPT Site conectado ao computador. Mantenha a janela do programa aberta e permita acesso à rede local se solicitado.</li>
+<li>Clique em <b>Conectar Drive</b> e selecione <b>Curadoria de incidência</b>. Os dois selecionam a mesma pasta compartilhada, cada um no seu computador.</li></ol>
+<p>O botão usa a pasta sincronizada pelo Google Drive para computador. Abre o seletor de pastas; não pede senha Google e não usa a conexão do Drive deste chat.</p>
+<p><a href="http://127.0.0.1:8766/conectar" target="_top">Reconectar este site ao programa local aberto</a></p>
+<button id="testar-conexao">Verificar programa local</button> <button id="conectar-drive-ajuda" class="pri">Conectar Drive</button>
+<details><summary>Configuração manual</summary><form id="configurar-local"><label>Seu nome<input id="revisor-local" required maxlength="80" placeholder="Guilherme ou Leo"></label><label>Pasta de arquivos<input id="pasta-local" placeholder="Pasta Curadoria de incidência no computador"></label><p>Sem pasta informada, cria uma pasta local. Para conectar o Drive, use Conectar Drive.</p><button type="submit">Salvar configuração manual</button></form></details>
+<details><summary>PDF escaneado: OCR opcional</summary><p>Instale o <a href="https://github.com/UB-Mannheim/tesseract/wiki" target="_blank" rel="noopener">Tesseract para Windows</a> com Português, adicione-o ao PATH e reabra o programa local. Use Fazer OCR local e confira o texto.</p></details>
+</section><section><h3>2. Fazer a curadoria neste site</h3><ol>
+<li><b>PDF e texto:</b> escolha o PDF, confira o texto e faça OCR se necessário. O rascunho fica salvo neste navegador.</li>
+<li><b>Questões:</b> informe a quantidade, confira a sequência completa e clique em Salvar e classificar. A prova passa a estar disponível na base comum.</li>
+<li><b>Classificação:</b> com o programa local aberto, clique em Classificar com Sol e Terra. As sessões são independentes. O site impede classificação simultânea da mesma prova. Continuar envia apenas o que falta. Mantenha o site aberto para sincronizar os lotes.</li>
+<li><b>Conciliação:</b> qualquer um pode revisar neste ChatGPT Site. Use 1 e 2, busca de tema e Enter. Cada decisão registra o autor. Se outra pessoa alterar a mesma questão, carregue a decisão atual e confira antes de salvar novamente.</li>
+<li><b>Resultado:</b> clique em Concluir conciliação e ver resultado. Os dois veem a mesma conclusão e incidência. Clique em Exportar resultados para o Drive para guardar os CSVs na pasta compartilhada.</li></ol>
+<p><b>Modelos:</b> GPT‑6.2 Sol e GPT‑6.1 Terra, sem substituição automática. O piloto Opus + Sonnet não valida esse novo par: é preciso revisá-lo em piloto completo.</p>
+<h3>3. Onde fica salvo</h3><p><b>Base comum:</b> textos e questões confirmados, classificações, histórico das decisões e conclusão. É preciso internet para confirmar uma gravação.</p><p><b>Drive:</b> PDFs enviados ao programa local, textos confirmados, respostas das IAs e exportações de resultados. Aguarde o aplicativo Google Drive sincronizar.</p><p><b>Navegador:</b> PDF e rascunho antes da confirmação, preferências e cópia dos dados recebidos. Um erro de conexão significa que a gravação ainda não foi confirmada na base comum.</p>
+<h3>Trazer o trabalho anterior</h3><p>Na tela inicial, use <b>Importar curadorias anteriores</b> para trazer o que estava neste navegador ou <b>Ler arquivos do computador</b> para importar da pasta conectada. Provas já existentes são preservadas; nenhum original é apagado.</p><button id="backup-navegador">Baixar cópia do andamento</button>
+</section></div></dialog>
+
+</body></html>
